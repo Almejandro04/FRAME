@@ -33,7 +33,7 @@ export const ROOM_CAMERA = {
   lookDistance: 8.5,
   gazeY: 4.1,
   near: 0.08,
-  far: 110,
+  far: 180,
 } as const;
 
 export const INTRO_CAMERA = {

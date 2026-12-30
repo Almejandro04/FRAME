@@ -14,7 +14,7 @@ import {
   type WorkPlacement,
 } from "@/data/hubThemes";
 import type { Artwork } from "@/data/works";
-import { BAY_PLAN, layoutBays, tailDistances } from "@/data/hubBays";
+import { BAY_PLAN, layoutBays, layoutDistantDisplays, tailDistances, type BayPlacement } from "@/data/hubBays";
 import { useCorridorMaterials, type HubCorridorMaterials } from "./hubMaterials";
 import { DreamcoreLayers } from "./DreamcoreLayers";
 
@@ -331,7 +331,47 @@ function ArtworksInBays({ works, materials }: {
   ))}</>;
 }
 
-/** Eight remote ribs use at most two instanced draw calls per corridor. */
+/** Distant frames are deliberately non-interactive; only real bays are counted.
+ * Batched by texture, with two draw calls per artwork. */
+function DistantDisplayBatch({work, placements, materials}: {
+  readonly work: Artwork;
+  readonly placements: readonly BayPlacement[];
+  readonly materials: HubCorridorMaterials;
+}) {
+  const texture=useLoader(THREE.TextureLoader,work.image);
+  const frames=useRef<THREE.InstancedMesh>(null), paintings=useRef<THREE.InstancedMesh>(null);
+  const invalidate=useThree(state=>state.invalidate);
+  useEffect(()=>{
+    texture.colorSpace=THREE.SRGBColorSpace; texture.needsUpdate=true;
+    const dummy=new THREE.Object3D();
+    placements.forEach((bay,i)=>{
+      dummy.position.set(bay.side*(BAY_PLAN.wallPlane-.023),bay.y,-bay.distance);
+      dummy.rotation.set(0,-bay.side*Math.PI/2,0);
+      dummy.scale.set(bay.width+.13,bay.height+.13,.09);
+      dummy.updateMatrix(); frames.current?.setMatrixAt(i,dummy.matrix);
+      dummy.position.x=bay.side*(BAY_PLAN.wallPlane-.076);
+      dummy.scale.set(bay.width,bay.height,1);
+      dummy.updateMatrix(); paintings.current?.setMatrixAt(i,dummy.matrix);
+    });
+    for(const mesh of [frames.current,paintings.current])if(mesh){mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();}
+    invalidate();
+  },[invalidate,placements,texture]);
+  return <>
+    <instancedMesh ref={frames} args={[undefined,materials.frame,placements.length]}><boxGeometry args={[1,1,1]}/></instancedMesh>
+    <instancedMesh ref={paintings} args={[undefined,undefined,placements.length]}>
+      <planeGeometry args={[1,1]}/><meshBasicMaterial map={texture} toneMapped={false}/>
+    </instancedMesh>
+  </>;
+}
+function DistantDisplays({works,materials}:{readonly works:readonly Artwork[];readonly materials:HubCorridorMaterials}) {
+  const placements=useMemo(()=>layoutDistantDisplays(works),[works]);
+  const batches=useMemo(()=>works.slice(0,BAY_PLAN.maxWorks).map(work=>({work,placements:placements.filter(p=>p.work.id===work.id)})),[works,placements]);
+  return <group name="distant-scenography" userData={{decorative:true}}>
+    {batches.filter(b=>b.placements.length).map(b=><Suspense key={b.work.id} fallback={null}><DistantDisplayBatch {...b} materials={materials}/></Suspense>)}
+  </group>;
+}
+
+/** Remote ribs use at most two instanced draw calls per corridor. */
 function TailRibs({ materials, geometries, motif }: {
   readonly materials: HubCorridorMaterials; readonly geometries: RibGeometrySet; readonly motif: HubMotif;
 }) {
@@ -441,6 +481,7 @@ export function Corridor({
       </>}
       {/* The painting positions never depend on the atmosphere. */}
       <ArtworksInBays works={works} materials={materials} />
+      <DistantDisplays works={works} materials={materials} />
 
       {/* Nervaduras rítmicas: geometría propia por motivo. */}
       {theme.atmosphere !== "blue-garden" && S.corridor.ribOffsets.map((offset) => (

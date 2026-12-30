@@ -45,7 +45,7 @@ function waterTexture() {
       ctx.beginPath();ctx.strokeStyle="rgba(220,255,247,.20)";ctx.lineWidth=1.4;
       for(let y=-5;y<=n+5;y+=4){const x=i*17+8*Math.sin(y*.043+i*1.2);y===-5?ctx.moveTo(x,y):ctx.lineTo(x,y);}ctx.stroke();
     }
-  },[1,27]);
+  },[1,65]);
 }
 function windowTexture() {
   return texture((ctx,n)=>{
@@ -56,16 +56,13 @@ function windowTexture() {
 }
 function Poolroom({materials}:{materials:HubCorridorMaterials}) {
   const assets=useMemo(()=>{
-    const map=ceramicTexture("#d5bbd0","#a38b9d",[7,54]);const waterMap=waterTexture();
+    const map=ceramicTexture("#d5bbd0","#a38b9d",[7,131]);const waterMap=waterTexture();
     const vault=new THREE.MeshStandardMaterial({map,roughness:.36,metalness:.02,side:THREE.BackSide});
     const water=new THREE.MeshStandardMaterial({map:waterMap,roughness:.12,metalness:.12,emissive:"#187c87",emissiveIntensity:.28});
     const rim=new THREE.MeshStandardMaterial({color:"#b3d5d6",roughness:.28,metalness:.03});
-    const abyss = new THREE.MeshBasicMaterial({color:"#17404e",fog:false});
-    const shape = new THREE.Shape();shape.moveTo(-1.2,0);shape.lineTo(-1.2,3.6);shape.absarc(0,3.6,1.2,Math.PI,0,true);shape.lineTo(1.2,0);shape.closePath();
-    const opening = new THREE.ShapeGeometry(shape,24);
-    return {map,waterMap,vault,water,rim,abyss,opening};
+    return {map,waterMap,vault,water,rim};
   },[]);
-  useEffect(()=>()=>{assets.map.dispose();assets.waterMap.dispose();assets.vault.dispose();assets.water.dispose();assets.rim.dispose();assets.abyss.dispose();assets.opening.dispose();},[assets]);
+  useEffect(()=>()=>{assets.map.dispose();assets.waterMap.dispose();assets.vault.dispose();assets.water.dispose();assets.rim.dispose();},[assets]);
   return <group>
     {/* A real semicylindrical tile vault. The flat original ceiling remains above it. */}
     <mesh position={[0,H-HALF-.035,-CENTER]} rotation={[Math.PI/2,0,0]} material={assets.vault}>
@@ -80,7 +77,6 @@ function Poolroom({materials}:{materials:HubCorridorMaterials}) {
       {/* Dry observation islands at every artwork station. */}
       {Array.from({length:BAY_PLAN.maxWorks},(_,i)=><mesh key={i} position={[side*1.56,.035,-(BAY_PLAN.firstCenter+i*BAY_PLAN.pitch)]} material={assets.rim}><boxGeometry args={[1.12,.07,1.35]}/></mesh>)}
     </group>)}
-    <mesh position={[0,0,-(S.end-.075)]} geometry={assets.opening} material={assets.abyss}/>
   </group>;
 }
 
@@ -95,11 +91,10 @@ function Garden({theme,materials}:{theme:HubTheme;materials:HubCorridorMaterials
     const grassMat=new THREE.MeshStandardMaterial({color:"#ffffff",roughness:.9,side:THREE.DoubleSide});
     const flowerMat=new THREE.MeshBasicMaterial({color:"#dbf9ed"});
     const soil=new THREE.MeshStandardMaterial({color:"#285b53",roughness:1});
-    const endMat = new THREE.MeshBasicMaterial({map,toneMapped:false,fog:false});
     const blade=new THREE.BufferGeometry();blade.setAttribute("position",new THREE.Float32BufferAttribute([-.035,0,0,.035,0,0,-.018,.18,.018,.018,.18,.018,.0,.33,.08],3));blade.setIndex([0,1,2,1,3,2,2,3,4]);blade.computeVertexNormals();
-    return {map,windowMat,frame,grassMat,flowerMat,soil,endMat,blade};
+    return {map,windowMat,frame,grassMat,flowerMat,soil,blade};
   },[]);
-  useEffect(()=>()=>{assets.map.dispose();for(const v of [assets.windowMat,assets.frame,assets.grassMat,assets.flowerMat,assets.soil,assets.endMat])v.dispose();assets.blade.dispose();},[assets]);
+  useEffect(()=>()=>{assets.map.dispose();for(const v of [assets.windowMat,assets.frame,assets.grassMat,assets.flowerMat,assets.soil])v.dispose();assets.blade.dispose();},[assets]);
   const count=5200, blooms=580;
   useEffect(()=>{
     const grass=grassRef.current, flowers=flowerRef.current;if(!grass||!flowers)return;
@@ -108,13 +103,13 @@ function Garden({theme,materials}:{theme:HubTheme;materials:HubCorridorMaterials
     for(let i=0;i<count;i++){
       const side=i%2===0?-1:1;
       const h=.58+rng()*.92;
-      dummy.position.set(side*(1.25+rng()*.86),.055,-(S.start+.55+rng()*(i<3800?26:S.length-1.1)));
+      dummy.position.set(side*(1.25+rng()*.86),.055,-(S.start+.55+rng()*(i<3800?26:Math.min(S.length-1.1,75))));
       dummy.rotation.set((rng()-.5)*.45,rng()*Math.PI,(rng()-.5)*.5);dummy.scale.set(.8+rng()*.5,h,.8+rng()*.5);dummy.updateMatrix();grass.setMatrixAt(i,dummy.matrix);
       color.setHSL(.37+rng()*.13,.35+rng()*.34,.30+rng()*.29);grass.setColorAt(i,color);
     }
     grass.instanceMatrix.needsUpdate=true;if(grass.instanceColor)grass.instanceColor.needsUpdate=true;grass.computeBoundingSphere();
     for(let i=0;i<blooms;i++){
-      const side=i%2===0?-1:1;dummy.position.set(side*(1.28+rng()*.81),.19+rng()*.15,-(S.start+.7+rng()*(i<430?27:S.length-1.3)));
+      const side=i%2===0?-1:1;dummy.position.set(side*(1.28+rng()*.81),.19+rng()*.15,-(S.start+.7+rng()*(i<430?27:Math.min(S.length-1.3,75))));
       const scale=.72+rng()*.45;dummy.scale.setScalar(scale);dummy.rotation.set(0,rng()*Math.PI,0);dummy.updateMatrix();flowers.setMatrixAt(i,dummy.matrix);
     }
     flowers.instanceMatrix.needsUpdate=true;flowers.computeBoundingSphere();
@@ -149,7 +144,6 @@ function Garden({theme,materials}:{theme:HubTheme;materials:HubCorridorMaterials
     </instancedMesh>
     <instancedMesh ref={ceilingBeams} args={[undefined,materials.trim,RIBS.length]}><boxGeometry args={[HALF*2,.22,.26]}/></instancedMesh>
     <pointLight position={[0,4.5,-(S.start+8.2)]} color={theme.palette.glow} intensity={13} distance={10} decay={2}/>
-    <mesh position={[0,3.5,-(S.end-.09)]} material={assets.endMat}><planeGeometry args={[2.25,5.4]}/></mesh>
   </group>;
 }
 

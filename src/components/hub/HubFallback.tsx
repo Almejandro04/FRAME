@@ -206,7 +206,7 @@ function CeilingIntroSvg() {
 
 function CorridorSvg({ door, works }: { readonly door: FallbackDoor; readonly works: readonly FallbackDoor["works"][number][] }) {
   const p = door.palette;
-  const ribs = [0.2, 0.36, 0.52, 0.68, 0.84];
+  const ribs = [0.2, 0.36, 0.52, 0.68, 0.84, 0.91, 0.95];
 
   return (
     <svg className={styles.corridorSvg} viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid meet" role="presentation">
@@ -235,7 +235,13 @@ function CorridorSvg({ door, works }: { readonly door: FallbackDoor; readonly wo
       <polygon points="0,800 1200,800 790,620 410,620" fill="url(#fc-floor)" />
       <polygon points="0,0 410,150 410,620 0,800" fill="url(#fc-wall)" />
       <polygon points="1200,0 790,150 790,620 1200,800" fill="url(#fc-wall)" />
-      <rect x="410" y="150" width="380" height="470" fill={p.wall} />
+      {/* Perspective continuation fades into a soft vanishing point instead of a stopping wall. */}
+      <rect x="410" y="150" width="380" height="470" fill={p.haze} />
+      <polygon points="410,150 790,150 600,390" fill={p.ceiling} opacity=".25"/>
+      <polygon points="410,620 790,620 600,390" fill={p.floor} opacity=".32"/>
+      <g fill="none" stroke={p.trim}>
+        {[1,.76,.55,.38,.25,.16,.10,.06].map((k,i)=><rect key={i} x={600-190*k} y={390-240*k} width={380*k} height={470*k} strokeWidth={Math.max(.6,4*k)} opacity={k*.65}/>)}
+      </g>
       {/* Zócalos y pasamanos. */}
       <polygon points="0,660 410,592 410,620 0,800" fill={p.wallAccent} opacity="0.9" />
       <polygon points="1200,660 790,592 790,620 1200,800" fill={p.wallAccent} opacity="0.9" />
@@ -285,6 +291,16 @@ function CorridorSvg({ door, works }: { readonly door: FallbackDoor; readonly wo
       </g>}
       {/* The architectural vanishing point is empty; paintings occupy the side bays. */}
       <ellipse cx="600" cy="385" rx="190" ry="235" fill="url(#fc-halo)" opacity="0.5" />
+      {works.length>0 && <g aria-hidden="true">
+        {[1,.73,.52,.36,.24,.15].flatMap((k,i)=>[-1,1].map((side,j)=>{
+          const x=600+side*190*k,y=390-42*k,w=33*k,h=55*k;
+          const work=works[(i+j)%works.length];
+          return <g key={i*2+j} opacity={k*.82}>
+            <rect x={x-w/2-1} y={y-h/2-1} width={w+2} height={h+2} fill={p.frame}/>
+            <image href={work.image} x={x-w/2} y={y-h/2} width={w} height={h} preserveAspectRatio="xMidYMid meet"/>
+          </g>;
+        }))}
+      </g>}
       {works.slice(0,4).map((work,i) => {
         const {x,y,width:w,height:h}=staticBayRect(i);
         return <g key={work.id}><rect x={x-5} y={y-5} width={w+10} height={h+10} fill={p.frame} stroke={p.frameGold} strokeWidth="3"/>

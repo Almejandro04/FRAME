@@ -43,7 +43,7 @@ const bays=B.layoutBays(WORKS);
 assert.equal(bays.length,4); assert.deepEqual(bays.map(b=>b.side),[-1,1,-1,1]);
 assert.equal(new Set(bays.map(b=>b.distance)).size,4);
 assert.equal(B.layoutBays([]).length,0);assert.equal(B.clampStation(99,4),4);assert.equal(B.clampStation(-1,4),0);assert.equal(B.clampStation(2,0),0);
-assert.equal(B.tailDistances().length,8); assert.ok(B.tailDistances().at(-1)<S.HUB_SPACE.corridor.end);
+assert.equal(B.tailDistances().length,B.BAY_PLAN.tailRibs); assert.ok(B.tailDistances().at(-1)<S.HUB_SPACE.corridor.end);
 for(const b of bays){assert.ok(near(b.width/b.height,b.work.imageWidth/b.work.imageHeight));assert.ok(b.y-b.height/2-B.BAY_PLAN.frameBorder>S.HUB_SPACE.corridor.dadoHeight);cases++;}
 cases+=9;
 for(const [width,height] of [[1920,1080],[1366,768],[1024,768],[768,1024],[390,844],[360,800],[320,568],[844,390]]){
@@ -121,3 +121,18 @@ assert.notDeepEqual(T.buildPersonalTheme("one",ids).id,T.buildPersonalTheme("one
 assert.deepEqual(T.buildPersonalTheme("one",[ids[0],ids[0],999999]).workIds,[ids[0]]);
 cases+=7;
 console.log(`FRAME hub: ${cases} offline cases passed; seven room and eight station viewport sizes; four directions.`);
+
+// Visual-only displays cannot increase the count or alter the real station poses.
+for(let n=0;n<=4;n++){
+ const works=WORKS.slice(0,n), real=B.layoutBays(works), distant=B.layoutDistantDisplays(works);
+ assert.equal(distant.length,n?18:0);
+ assert.equal(real.length,n);
+ for(const p of distant){
+   assert.equal(p.station,0);
+   assert.ok(p.distance>real.at(-1).distance&&p.distance<S.HUB_SPACE.corridor.end);
+   assert.ok(near(p.width/p.height,p.work.imageWidth/p.work.imageHeight));
+   assert.ok(works.includes(p.work));
+ }
+ assert.equal(B.clampStation(999,n),n);
+}
+console.log("Distant display checks passed (5 catalog sizes).");

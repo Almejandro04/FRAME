@@ -64,6 +64,7 @@ export function HubScene({
     const theme=doors[heading].theme;
     fogColors.destination.set(theme.palette.haze);
     fog.color.copy(fogColors.neutral).lerp(fogColors.destination,t);
+    if (scene.background instanceof THREE.Color) scene.background.copy(fog.color);
     const hemi=hemiRef.current;
     if(hemi){hemi.color.copy(fogColors.sky).lerp(fogColors.targetSky.set(theme.palette.hemiSky),t);hemi.groundColor.copy(fogColors.ground).lerp(fogColors.targetGround.set(theme.palette.hemiGround),t);}
     fog.density=.043+((theme.atmosphere==="blue-garden"?.031:theme.atmosphere==="poolrooms"?.030:.041)-.043)*t;

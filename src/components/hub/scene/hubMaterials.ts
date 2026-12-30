@@ -234,11 +234,11 @@ export function getThemeAtmosphere(theme: HubTheme): DreamcoreAtmosphere | null 
 }
 
 export function createCorridorMaterials(palette: HubPalette, seed: number, atmosphere: DreamcoreAtmosphere | null = null): HubCorridorMaterials {
-  const wallMap = atmosphere === "poolrooms" ? ceramicTexture(palette.wall, "#ab8c9e", [58,9]) : createPlasterTexture({ base: palette.wall, seed: seed + 1, repeat: [2.4, 2.2], variation: 4, blotch: 9 });
+  const wallMap = atmosphere === "poolrooms" ? ceramicTexture(palette.wall, "#ab8c9e", [140,9]) : createPlasterTexture({ base: palette.wall, seed: seed + 1, repeat: [5.8, 2.2], variation: 4, blotch: 9 });
   const dadoMap = createStoneTexture({ base: palette.wallAccent, seed: seed + 2, repeat: [4, 1], variation: 5, veinCount: 12, size: 256 });
   const trimMap = createStoneTexture({ base: palette.trim, seed: seed + 3, repeat: [0.6, 0.6], variation: 3, veinCount: 6, size: 256 });
-  const floorMap = atmosphere === "poolrooms" ? ceramicTexture(palette.floor,"#5a9ea9",[5,54]) : createStoneTexture({ base: palette.floor, seed: seed + 4, repeat: [2.2, 9], variation: 4, tiles: 2, veinCount: 20, size: 512 });
-  const ceilingMap = createPlasterTexture({ base: palette.ceiling, seed: seed + 5, repeat: [2, 8], variation: 3, blotch: 7 });
+  const floorMap = atmosphere === "poolrooms" ? ceramicTexture(palette.floor,"#5a9ea9",[5,131]) : createStoneTexture({ base: palette.floor, seed: seed + 4, repeat: [2.2, 22], variation: 4, tiles: 2, veinCount: 20, size: 512 });
+  const ceilingMap = createPlasterTexture({ base: palette.ceiling, seed: seed + 5, repeat: [2, 19], variation: 3, blotch: 7 });
   const vistaMap = createHorizonTexture(palette.horizon);
   const glowMap = createGlowTexture("255, 255, 255", [
     [0, 0.55],

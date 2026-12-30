@@ -26,3 +26,6 @@ No añadir dependencias. No descargar imágenes de referencia ni obras adicional
 - Prueba del build en Chrome/WebGL: dos puertas diarias, Poolrooms con navegación a Cézanne, retorno al Atrio, Jardín azul y obra en viewport 390 × 844, galería personal blanca y recarga con la misma pareja. Sin errores de consola observados durante esas pruebas.
 - Las ventanas, sus marcos, vigas y la vegetación se construyen como geometría instanciada; agua visual con textura de caústicas, no simulación o reflejo fotométrico en tiempo real. El recorrido de cámara no fue modificado. No se midió FPS sostenido en teléfono físico.
 - Contraste de diseño Gemini y revisión de código Codex: se verificó congelación de fecha durante la visita, selección estable, límites de crujías y optimización de geometría. La última revisión de fuente no detectó nuevos bloqueos. Se requiere aprobación visual del usuario antes de integración.
+
+### Profundidad visual
+Pasajes de 143.2 m, sin portal luminoso terminal; niebla y fondo continuos, ritmo de nervaduras y ventanas prolongado. Los marcos remotos son escenografía con texturas de la propia colección, sin añadir obras, estaciones visitables ni créditos inventados. La numeración y navegación conservan las obras reales.

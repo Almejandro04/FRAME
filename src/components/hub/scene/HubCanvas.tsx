@@ -56,7 +56,7 @@ export default function HubCanvas({
       shadows={{ type: THREE.PCFShadowMap }}
       dpr={[1, 1.5]}
       frameloop="demand"
-      camera={{ fov: 58, near: 0.08, far: 110, position: [0, 1.65, 0] }}
+      camera={{ fov: 58, near: 0.08, far: 180, position: [0, 1.65, 0] }}
       gl={{
         antialias: true,
         alpha: false,
