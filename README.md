@@ -73,3 +73,11 @@ Alcance no incluido en este prototipo: pagos, autenticación, edición de exposi
 
 
 Hallazgos de revisión integrados: cámara frontal adaptativa, ficha móvil desplazable, selección ocluida por arcos, aislamiento de gestos de lectura y conservación explícita del modo de vista. No es una aplicación final ni una certificación de accesibilidad.
+
+## El Atrio · prototipo de navegación
+
+La portada de esta rama es una sala central 3D con cuatro portales cardinales. Norte: Mi galería (demostración Terracota); este y sur: dos exposiciones de descubrimiento distintas y reproducibles con una semilla; oeste: búsqueda en el catálogo local con ambiente temático. La cámara se incorpora desde el lucernario, permite giros de 90°, entrada y retorno. Se ofrecen controles de teclado/táctiles y respaldo estático para WebGL no disponible o perdido. La portada anterior se conserva en `/terracota` y el recorrido original en `/exhibitions/demo`.
+
+Este prototipo sigue utilizando las cuatro pinturas verificadas del Met; no incluye todavía catálogo remoto, autenticación, persistencia ni galería personal editable. El catálogo y el estudio conservan sus funciones actuales.
+
+Comprobaciones locales: `npm run typecheck`, `node scripts/test-camera.cjs`, `node scripts/test-hub.cjs`, `npm run build`. La revisión visual/fluidez en dispositivos físicos sigue siendo necesaria antes de publicar la aplicación.

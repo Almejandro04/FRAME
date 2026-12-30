@@ -1,0 +1,938 @@
+"use client";
+
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type TouchEvent,
+} from "react";
+import { BrandMark } from "@/components/site/BrandMark";
+import { normalizeHeading, HUB_SLOTS, headingInfo, type DoorSlot, type Heading } from "@/data/hubSpace";
+import {
+  buildHubDoors,
+  getThemeWorks,
+  nextDiscoverySeed,
+  normalizeText,
+  SEARCH_CHIPS,
+  searchWorks,
+  type HubDoor,
+} from "@/data/hubThemes";
+import { recoverPhaseAfterContextLoss, type HubPhase } from "@/data/hubState";
+import { hasWebGL } from "@/lib/webgl";
+import { SceneBoundary } from "@/components/exhibition/SceneBoundary";
+import { HubFallback } from "./HubFallback";
+import styles from "./HubShell.module.css";
+
+const HubCanvas = dynamic(() => import("./scene/HubCanvas"), {
+  ssr: false,
+  loading: () => null,
+});
+
+/* -------------------------------------------------------------------------- */
+/* Iconos                                                                      */
+/* -------------------------------------------------------------------------- */
+
+function RotateIcon({ direction }: { readonly direction: "left" | "right" }) {
+  return (
+    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" aria-hidden="true" focusable="false">
+      <path
+        d={direction === "left" ? "M5.5 9.5A7.5 7.5 0 1 1 7 17" : "M18.5 9.5A7.5 7.5 0 1 0 17 17"}
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+      />
+      <path
+        d={direction === "left" ? "M4 4.5v5.2h5.2" : "M20 4.5v5.2h-5.2"}
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function EnterIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true" focusable="false">
+      <path d="M12 19V5M6.5 10.5 12 5l5.5 5.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function BackIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="17" height="17" fill="none" aria-hidden="true" focusable="false">
+      <path d="M19 12H5M10.5 6.5 5 12l5.5 5.5" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function ShuffleIcon() {
+  return (
+    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" aria-hidden="true" focusable="false">
+      <path
+        d="M3.5 7.5h3.2c4.6 0 5.6 9 10.2 9h3.6M3.5 16.5h3.2c1.4 0 2.5-.8 3.4-2M14 9.5c.9-1.2 1.9-2 3-2h3.5M17.5 4.5l3 3-3 3M17.5 13.5l3 3-3 3"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+
+function ArrowUpRight() {
+  return (
+    <svg viewBox="0 0 16 16" width="12" height="12" fill="none" aria-hidden="true" focusable="false">
+      <path d="M4.5 11.5 11.5 4.5M5.5 4.5h6v6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/* Ayudantes                                                                   */
+/* -------------------------------------------------------------------------- */
+
+type GlState = "ok" | "failed";
+
+const CARDS: readonly number[] = [0, 1, 2, 3];
+
+function randomSeed(): number {
+  try {
+    const values = new Uint32Array(1);
+    window.crypto.getRandomValues(values);
+    return values[0] >>> 0;
+  } catch {
+    return (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
+  }
+}
+
+/** Etiqueta breve de una puerta en el atrio (para brújula y panel). */
+function doorLabelFor(door: HubDoor): string {
+  if (door.slot === 0) return "Mi galería";
+  if (door.slot === 3) return "Buscar";
+  return door.theme.name;
+}
+
+function facingDoorName(door: HubDoor): string {
+  if (door.slot === 3) return "Buscar";
+  return doorLabelFor(door);
+}
+
+function countLabel(count: number): string {
+  return count === 1 ? "1 obra" : `${count} obras`;
+}
+
+/* -------------------------------------------------------------------------- */
+/* Shell                                                                       */
+/* -------------------------------------------------------------------------- */
+
+export function HubShell() {
+  const [booted, setBooted] = useState(false);
+  const [glState, setGlState] = useState<GlState>("ok");
+  const [sceneReady, setSceneReady] = useState(false);
+  const [reducedMotion, setReducedMotion] = useState(false);
+  const [phase, setPhase] = useState<HubPhase>("intro");
+  const [heading, setHeading] = useState<Heading>(0);
+  const [activeSlot, setActiveSlot] = useState<DoorSlot | null>(null);
+  const [discoverySeed, setDiscoverySeed] = useState(0);
+  const [searchDraft, setSearchDraft] = useState("");
+  const [appliedQuery, setAppliedQuery] = useState("");
+  const [announcement, setAnnouncement] = useState("");
+
+  const phaseRef = useRef<HubPhase>("intro");
+  const headingRef = useRef<Heading>(0);
+  const activeSlotRef = useRef<DoorSlot | null>(null);
+  const doorsRef = useRef<readonly HubDoor[]>([]);
+  const reducedMotionRef = useRef(false);
+  const glStateRef = useRef<GlState>("ok");
+  const stageRef = useRef<HTMLElement>(null);
+  const touchStart = useRef<{ x: number; y: number } | null>(null);
+  const [rotating, setRotating] = useState(false);
+  const rotatingRef = useRef(false);
+  const finishTurn = useCallback(() => { rotatingRef.current = false; setRotating(false); }, []);
+  const previousFocusPhase = useRef<HubPhase>("intro");
+
+  const doors = useMemo(() => buildHubDoors(discoverySeed, appliedQuery), [appliedQuery, discoverySeed]);
+
+  phaseRef.current = phase;
+  headingRef.current = heading;
+  activeSlotRef.current = activeSlot;
+  doorsRef.current = doors;
+  reducedMotionRef.current = reducedMotion;
+  glStateRef.current = glState;
+
+  const commitPhase = useCallback((next: HubPhase) => {
+    phaseRef.current = next;
+    setPhase(next);
+  }, []);
+
+  const commitHeading = useCallback((next: Heading) => {
+    headingRef.current = next;
+    setHeading(next);
+  }, []);
+
+  /* ----- Arranque en cliente: WebGL, movimiento reducido y URL ----- */
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const seedParam = params.get("semilla");
+    const parsedSeed = seedParam !== null && /^\d+$/.test(seedParam) ? Number(seedParam) >>> 0 : randomSeed();
+    const query = (params.get("q") ?? "").slice(0, 80);
+    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const webgl = hasWebGL();
+
+    setDiscoverySeed(parsedSeed);
+    setSearchDraft(query);
+    setAppliedQuery(query.trim());
+    setReducedMotion(reduce);
+    reducedMotionRef.current = reduce;
+    setGlState(webgl ? "ok" : "failed");
+    glStateRef.current = webgl ? "ok" : "failed";
+    const startPhase: HubPhase = reduce ? "room" : "intro";
+    phaseRef.current = startPhase;
+    setPhase(startPhase);
+    setBooted(true);
+  }, []);
+
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const onChange = (event: MediaQueryListEvent) => {
+      reducedMotionRef.current = event.matches;
+      setReducedMotion(event.matches);
+    };
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+
+  /* ----- URL compartible (semilla y búsqueda; sin persistencia) ----- */
+
+  useEffect(() => {
+    if (!booted) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set("semilla", String(discoverySeed));
+    if (appliedQuery) url.searchParams.set("q", appliedQuery);
+    else url.searchParams.delete("q");
+    window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
+  }, [appliedQuery, booted, discoverySeed]);
+
+  /* ----- Acciones ----- */
+
+  const finishIntro = useCallback(() => {
+    if (phaseRef.current !== "intro") return;
+    commitPhase("room");
+  }, [commitPhase]);
+
+  const faceSlot = useCallback(
+    (slot: number) => {
+      if (phaseRef.current !== "room") return;
+      const next = normalizeHeading(slot);
+      if (next === headingRef.current) return;
+      if (!reducedMotionRef.current && glStateRef.current === "ok") {
+        if (rotatingRef.current) return;
+        rotatingRef.current = true;
+        setRotating(true);
+      }
+      commitHeading(next);
+    },
+    [commitHeading],
+  );
+
+  const rotate = useCallback(
+    (delta: -1 | 1) => {
+      if (phaseRef.current !== "room") return;
+      if (!reducedMotionRef.current && glStateRef.current === "ok") {
+        if (rotatingRef.current) return;
+        rotatingRef.current = true;
+        setRotating(true);
+      }
+      commitHeading(normalizeHeading(headingRef.current + delta));
+    },
+    [commitHeading],
+  );
+
+  const applySearch = useCallback((raw: string) => {
+    const clean = raw.slice(0, 80);
+    setSearchDraft(clean);
+    setAppliedQuery(clean.trim());
+  }, []);
+
+  const enterSlot = useCallback(
+    (slot: DoorSlot) => {
+      if (phaseRef.current !== "room" || rotatingRef.current) return;
+      const target = normalizeHeading(slot);
+      if (target === 3) applySearch(searchDraft);
+      if (target !== headingRef.current) commitHeading(target);
+      setActiveSlot(target);
+      activeSlotRef.current = target;
+      const instant = reducedMotionRef.current || glStateRef.current !== "ok";
+      if (instant) {
+        commitPhase("corridor");
+      } else {
+        commitPhase("entering");
+      }
+    },
+    [applySearch, commitHeading, commitPhase, searchDraft],
+  );
+
+  const enterFacing = useCallback(() => {
+    enterSlot(headingRef.current);
+  }, [enterSlot]);
+
+  const returnToRoom = useCallback(() => {
+    if (phaseRef.current !== "corridor") return;
+    const instant = reducedMotionRef.current || glStateRef.current !== "ok";
+    if (instant) {
+      setActiveSlot(null);
+      activeSlotRef.current = null;
+      commitPhase("room");
+    } else {
+      commitPhase("leaving");
+    }
+  }, [commitPhase]);
+
+  const reshuffle = useCallback(() => {
+    setDiscoverySeed((current) => nextDiscoverySeed(current || 0x1a2b3c4d));
+  }, []);
+
+  const submitDockSearch = useCallback(
+    (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      enterSlot(3);
+    },
+    [enterSlot],
+  );
+
+  const submitPanelSearch = useCallback(
+    (event: FormEvent<HTMLFormElement>) => {
+      event.preventDefault();
+      applySearch(searchDraft);
+    },
+    [applySearch, searchDraft],
+  );
+
+  const pickSearchChip = useCallback(
+    (query: string) => {
+      applySearch(query);
+    },
+    [applySearch],
+  );
+
+  /* ----- Callbacks de la escena ----- */
+
+  const handleSelectSlot = useCallback(
+    (slot: DoorSlot) => {
+      if (phaseRef.current === "room") enterSlot(slot);
+    },
+    [enterSlot],
+  );
+
+  const handleIntroDone = useCallback(() => {
+    if (phaseRef.current === "intro") commitPhase("room");
+  }, [commitPhase]);
+
+  const handleArrive = useCallback(() => {
+    const current = phaseRef.current;
+    if (current === "entering") {
+      commitPhase("corridor");
+    } else if (current === "leaving") {
+      setActiveSlot(null);
+      activeSlotRef.current = null;
+      commitPhase("room");
+    }
+  }, [commitPhase]);
+
+  const handleSceneReady = useCallback(() => setSceneReady(true), []);
+
+  const handleSceneFailure = useCallback(() => {
+    setSceneReady(false);
+    finishTurn();
+    glStateRef.current = "failed";
+    setGlState("failed");
+    const current = phaseRef.current;
+    if (current === "leaving") {
+      setActiveSlot(null);
+      activeSlotRef.current = null;
+    }
+    commitPhase(recoverPhaseAfterContextLoss(current));
+  }, [commitPhase, finishTurn]);
+
+  /* ----- Introducción estática (sin WebGL): avance temporizado ----- */
+
+  useEffect(() => {
+    if (!booted || phase !== "intro" || glState !== "failed") return;
+    const timer = window.setTimeout(() => finishIntro(), reducedMotion ? 0 : 2400);
+    return () => window.clearTimeout(timer);
+  }, [booted, finishIntro, glState, phase, reducedMotion]);
+
+  /* ----- Teclado ----- */
+
+  useEffect(() => {
+    if (!booted) return;
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.repeat) return;
+      const target = event.target as HTMLElement | null;
+      const tag = target?.tagName;
+      const editing =
+        Boolean(target?.isContentEditable) || tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT";
+      if (event.key === "Escape" && phaseRef.current === "corridor") {
+        event.preventDefault(); returnToRoom(); return;
+      }
+      if (editing) return;
+
+      const interactive = tag === "BUTTON" || tag === "A" || Boolean(target?.closest?.("button, a, [role='button']"));
+      const currentPhase = phaseRef.current;
+
+      if (currentPhase === "intro") {
+        if ((event.key === "Enter" || event.key === " " || event.key === "Escape") && (!interactive || event.key === "Escape")) {
+          event.preventDefault();
+          finishIntro();
+        }
+        return;
+      }
+
+      if (currentPhase === "room") {
+        if (event.key === "ArrowLeft") {
+          event.preventDefault();
+          rotate(-1);
+        } else if (event.key === "ArrowRight") {
+          event.preventDefault();
+          rotate(1);
+        } else if (event.key === "ArrowUp") {
+          event.preventDefault();
+          enterFacing();
+        } else if (event.key === "Enter" || event.key === " ") {
+          if (interactive || event.repeat) return;
+          event.preventDefault();
+          enterFacing();
+        }
+        return;
+      }
+
+      if (currentPhase === "corridor") {
+        if (event.key === "ArrowDown" && !target?.closest?.("[data-hub-ui]")) {
+          event.preventDefault();
+          returnToRoom();
+        }
+      }
+    };
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [booted, enterFacing, finishIntro, returnToRoom, rotate]);
+
+  /* ----- Gesto táctil sobre la escena (deslizar para girar / entrar / volver) ----- */
+
+  const onStageTouchStart = useCallback((event: TouchEvent<HTMLElement>) => {
+    const target = event.target as HTMLElement | null;
+    if (target?.closest?.("button, a, input, form, aside, nav, header, [data-hub-ui]")) {
+      touchStart.current = null;
+      return;
+    }
+    touchStart.current = event.touches.length === 1 ? { x: event.touches[0].clientX, y: event.touches[0].clientY } : null;
+  }, []);
+
+  const onStageTouchEnd = useCallback(
+    (event: TouchEvent<HTMLElement>) => {
+      const start = touchStart.current;
+      touchStart.current = null;
+      if (!start) return;
+      const touch = event.changedTouches[0];
+      if (!touch) return;
+      const dx = touch.clientX - start.x;
+      const dy = touch.clientY - start.y;
+      if (Math.abs(dx) < 44 && Math.abs(dy) < 44) return;
+      const current = phaseRef.current;
+      if (current === "room") {
+        if (Math.abs(dx) > Math.abs(dy)) rotate(dx < 0 ? 1 : -1);
+        else if (dy < 0) enterFacing();
+      } else if (current === "corridor" && dy > 0 && Math.abs(dy) > Math.abs(dx)) {
+        returnToRoom();
+      }
+    },
+    [enterFacing, returnToRoom, rotate],
+  );
+
+  const announcedDoor = facingDoorName(doors[heading]);
+  /* ----- Anuncios para lector de pantalla ----- */
+
+  useEffect(() => {
+    if (!booted) return;
+    if (phase === "intro") {
+      setAnnouncement("El Atrio. Introducción: mirando al lucernario.");
+      return;
+    }
+    if (phase === "room") {
+      const card = headingInfo(heading).cardinal;
+      const door = doorsRef.current[heading];
+      setAnnouncement(`Estás en el Atrio, mirando al ${card}. Puerta: ${door ? facingDoorName(door) : ""}.`);
+    } else if (phase === "entering") {
+      const slot = activeSlot ?? heading;
+      const door = doorsRef.current[slot];
+      setAnnouncement(`Entrando en ${door ? facingDoorName(door) : "el pasaje"}.`);
+    } else if (phase === "leaving") {
+      setAnnouncement("Volviendo al Atrio.");
+    }
+    // `doorsRef` se lee a propósito para no anunciar dos veces al barajar o buscar.
+  }, [activeSlot, booted, heading, phase, announcedDoor]);
+
+  useEffect(() => {
+    if (!booted || phase !== "corridor" || activeSlot === null) return;
+    const door = doors[activeSlot];
+    if (!door) return;
+    const works = getThemeWorks(door.theme);
+    const card = headingInfo(activeSlot).cardinal;
+    if (works.length === 0) {
+      setAnnouncement(
+        `Pasaje ${card}, ${door.theme.name}. Sin resultados en el catálogo local para la búsqueda.`,
+      );
+    } else {
+      const first = works[0];
+      setAnnouncement(
+        `Pasaje ${card}, ${door.theme.name}. ${countLabel(works.length)}: ${works
+          .map((work) => work.title)
+          .join("; ")}${first ? "." : "."}`,
+      );
+    }
+  }, [activeSlot, appliedQuery, booted, discoverySeed, doors, phase]);
+
+  useEffect(() => {
+    const previous = previousFocusPhase.current;
+    previousFocusPhase.current = phase;
+    if (phase === "corridor" && previous !== "corridor") {
+      stageRef.current?.querySelector<HTMLElement>('[data-hub-corridor-title]')?.focus({preventScroll:true});
+    } else if (phase === "room" && (previous === "leaving" || previous === "corridor" || previous === "intro")) {
+      stageRef.current?.querySelector<HTMLElement>('[data-hub-enter]')?.focus({preventScroll:true});
+    }
+  }, [phase]);
+
+  /* ----- Derivados de render ----- */
+
+  const facingDoor = doors[heading];
+  const activeDoor = activeSlot !== null ? doors[activeSlot] : null;
+  const activeTheme = activeDoor?.theme ?? null;
+  const activeWorks = useMemo(() => (activeTheme ? getThemeWorks(activeTheme) : []), [activeTheme]);
+  const accentTheme = phase === "corridor" && activeDoor ? activeDoor.theme : facingDoor.theme;
+
+  const gridStyle = {
+    "--hub-accent": accentTheme.palette.ui,
+    "--hub-accent-ink": accentTheme.palette.uiInk,
+    "--hub-panel-tint": accentTheme.palette.haze,
+  } as CSSProperties;
+
+  const introVisible = booted && phase === "intro";
+  const inRoom = phase === "room";
+  const inCorridor = phase === "corridor" && activeDoor !== null && activeTheme !== null;
+  const travelling = phase === "entering" || phase === "leaving";
+  const loaderHidden = glState === "failed" || sceneReady;
+
+  /* ----- Pantalla de arranque ----- */
+
+  if (!booted) {
+    return (
+      <main id="contenido" className={styles.boot} data-testid="hub-boot">
+        <BrandMark className={styles.bootBrand} />
+        <span className={styles.bootArch} aria-hidden="true" />
+        <p className={styles.bootText} role="status">
+          Abriendo el Atrio.
+        </p>
+      </main>
+    );
+  }
+
+  const facingCardinal = headingInfo(heading).cardinal;
+
+  return (
+    <main
+      id="contenido"
+      ref={stageRef}
+      className={styles.hub}
+      style={gridStyle}
+      data-testid="hub"
+      data-phase={phase}
+      data-heading={heading}
+      data-gl={glState}
+      data-surface={glState === "ok" ? "3d" : "static"}
+      data-reduced-motion={reducedMotion ? "true" : "false"}
+      aria-label="El Atrio de FRAME, cruce de cuatro galerías"
+      aria-busy={travelling ? "true" : "false"}
+      onTouchStart={onStageTouchStart}
+      onTouchEnd={onStageTouchEnd}
+    >
+      <h1 className="sr-only">El Atrio de FRAME: cruce de cuatro galerías</h1>
+
+      {/* Escena 3D o vista estática equivalente sin WebGL */}
+      {glState === "ok" ? (
+        <div className={styles.stage} aria-hidden="true">
+          <SceneBoundary onError={handleSceneFailure}>
+            <HubCanvas
+              phase={phase}
+              heading={heading}
+              doors={doors}
+              reducedMotion={reducedMotion}
+              onIntroDone={handleIntroDone}
+              onTurnDone={finishTurn}
+              onArrive={handleArrive}
+              onSelectSlot={handleSelectSlot}
+              onReady={handleSceneReady}
+              onFailure={handleSceneFailure}
+            />
+          </SceneBoundary>
+        </div>
+      ) : (
+        <div className={styles.stage}>
+          <HubFallback phase={phase} heading={heading} doors={doors} activeSlot={activeSlot} onSelectSlot={handleSelectSlot} />
+        </div>
+      )}
+
+      <div className={styles.veil} data-hidden={loaderHidden} aria-hidden="true">
+        <span className={styles.veilArch} />
+        <p className={styles.veilText}>Encendiendo la luz del atrio</p>
+      </div>
+
+      <div
+        className={introVisible ? `${styles.scrim} ${styles.scrimIntro}` : inCorridor ? `${styles.scrim} ${styles.scrimCorridor}` : styles.scrim}
+        aria-hidden="true"
+      />
+
+      {/* Cabecera */}
+      <header className={styles.topbar}>
+        <BrandMark className={styles.brand} dotClassName={styles.brandDot} />
+        <p className={styles.atriumLabel}>
+          <span className={styles.atriumName}>
+            {inCorridor && activeDoor ? activeTheme?.name : inRoom || phase === "entering" ? "El Atrio" : "El Atrio"}
+          </span>
+          <span className={styles.atriumSub}>
+            {inCorridor && activeDoor ? `Pasaje ${headingInfo(activeDoor.slot).cardinal}` : phase === "leaving" ? "Volviendo al Atrio" : phase === "entering" && activeDoor ? `Hacia ${headingInfo(activeDoor.slot).cardinal}` : "Cruce de cuatro galerías"}
+          </span>
+        </p>
+        <nav className={styles.topLinks} aria-label="Enlaces de FRAME">
+          <Link href="/terracota" className={styles.topLink}>
+            Terracota <span className={styles.topLinkExtra}>/ 001</span>
+          </Link>
+          <Link href="/catalog" className={styles.topLink}>
+            Catálogo
+          </Link>
+        </nav>
+      </header>
+
+      {/* Etiqueta de sala (escritorio) */}
+      {inRoom ? (
+        <p className={styles.roomLabel} data-hub-ui>
+          <span className={styles.roomLabelDot} aria-hidden="true" />
+          Estás en el Atrio · Mirando al {facingCardinal}
+        </p>
+      ) : null}
+
+      {/* Brújula de las cuatro puertas */}
+      {inRoom ? (
+        <nav className={styles.compass} aria-label="Cuatro puertas del Atrio" data-hub-ui>
+          {CARDS.map((slot) => {
+            const info = HUB_SLOTS[slot];
+            const door = doors[slot];
+            const label = doorLabelFor(door);
+            const active = slot === heading;
+            return (
+              <button
+                key={slot}
+                type="button"
+                className={styles.compassBtn}
+                data-active={active ? "true" : "false"}
+                aria-current={active ? "true" : undefined}
+                aria-label={`Mirar al ${info.cardinal}: ${label}`}
+                disabled={rotating}
+                onClick={() => faceSlot(slot)}
+              >
+                <span className={styles.compassShort} aria-hidden="true">
+                  {headingInfo(slot).short}
+                </span>
+                <span className={styles.compassName} aria-hidden="true">
+                  {label}
+                </span>
+              </button>
+            );
+          })}
+        </nav>
+      ) : null}
+
+      {/* Introducción: pausa bajo el lucernario */}
+      {introVisible ? (
+        <section className={styles.intro} aria-label="Introducción del Atrio">
+          <p className={`kicker ${styles.introKicker}`}>FRAME · El Atrio</p>
+          <p className={styles.introTitle}>
+            Una pausa <em>bajo el lucernario.</em>
+          </p>
+          <p className={styles.introText}>
+            Cuatro galerías se abren en torno a este patio de piedra y bronce. Cuando la luz te
+            devuelva al suelo, estarás frente a Mi galería.
+          </p>
+          <button type="button" className={styles.introBtn} onClick={finishIntro} data-hub-ui>
+            Entrar ahora
+            <span aria-hidden="true">→</span>
+          </button>
+        </section>
+      ) : null}
+
+      {/* Nota de modo estático */}
+      {glState === "failed" && !introVisible ? (
+        <p className={styles.modeNote} role="status">
+          Vista estática · Sin WebGL
+        </p>
+      ) : null}
+
+      {/* Estado de viaje */}
+      {travelling ? (
+        <p className={styles.travelNote} role="status" aria-live="off">
+          {phase === "entering"
+            ? `Cruzando el arco hacia ${activeDoor ? facingDoorName(activeDoor) : "el pasaje"}…`
+            : "Volviendo al Atrio…"}
+        </p>
+      ) : null}
+
+      {/* Panel del pasaje */}
+      {inCorridor && activeDoor && activeTheme ? (
+        <aside className={styles.panel} aria-label={`Pasaje ${headingInfo(activeDoor.slot).cardinal}: ${activeTheme.name}`} data-hub-ui>
+          <div className={styles.panelScroll}>
+            <header className={styles.panelHead}>
+              <p className={styles.panelKicker}>
+                {activeDoor.theme.kicker}
+              </p>
+              <h2 className={styles.panelTitle} tabIndex={-1} data-hub-corridor-title>{activeTheme.name}</h2>
+              <p className={styles.panelDoor}>
+                Puerta {headingInfo(activeDoor.slot).cardinal} · {activeDoor.slot === 0 ? "Mi galería" : activeDoor.slot === 3 ? "Buscar" : "Descubrimiento"}
+              </p>
+              <p className={styles.panelText}>{activeTheme.description}</p>
+            </header>
+
+            {activeDoor.slot === 0 ? (
+              <div className={styles.demoBox}>
+                <p className={styles.demoTag}>Demostración local</p>
+                <p className={styles.demoText}>
+                  Es la muestra Terracota / 001 funcionando como ejemplo. No hay cuentas, inicio de
+                  sesión ni guardado de cambios.
+                </p>
+                <div className={styles.demoLinks}>
+                  <Link href="/studio" className={styles.primaryLink}>
+                    Ver el plan del estudio <span aria-hidden="true">→</span>
+                  </Link>
+                  <Link href="/exhibitions/demo" className={styles.textLink}>
+                    Abrir la sala original <ArrowUpRight />
+                  </Link>
+                </div>
+              </div>
+            ) : null}
+
+            {activeDoor.slot === 3 ? (
+              <div className={styles.searchBox}>
+                <form className={styles.searchForm} role="search" onSubmit={submitPanelSearch}>
+                  <label htmlFor="hub-search-panel" className={styles.searchLabel}>
+                    Buscar en el catálogo local
+                  </label>
+                  <div className={styles.searchRow}>
+                    <input
+                      id="hub-search-panel"
+                      className={styles.searchInput}
+                      type="search"
+                      inputMode="search"
+                      autoComplete="off"
+                      maxLength={80}
+                      placeholder="Título, artista o tema…"
+                      value={searchDraft}
+                      onChange={(event) => setSearchDraft(event.target.value)}
+                    />
+                    <button type="submit" className={styles.searchSubmit}>
+                      Buscar
+                    </button>
+                  </div>
+                </form>
+                <div className={styles.chips} aria-label="Búsquedas sugeridas">
+                  {SEARCH_CHIPS.map((chip) => {
+                    const active = normalizeText(appliedQuery) === normalizeText(chip.query);
+                    return (
+                      <button
+                        key={chip.query}
+                        type="button"
+                        className={styles.chip}
+                        data-active={active ? "true" : "false"}
+                        aria-pressed={active}
+                        onClick={() => pickSearchChip(chip.query)}
+                      >
+                        {chip.label}
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className={styles.searchScope}>
+                  Solo entre las 4 obras verificadas de este prototipo. El catálogo aún no está
+                  conectado en vivo a ningún museo.
+                </p>
+              </div>
+            ) : null}
+
+            {activeDoor.slot === 3 && activeWorks.length === 0 ? (
+              <div className={styles.emptyState} role="status">
+                <p className={styles.emptyTitle}>Sin coincidencias</p>
+                <p className={styles.emptyText}>
+                  Ninguna obra del catálogo local coincide con «{appliedQuery || "tu búsqueda"}».
+                  Prueba con un artista, una categoría o una palabra más breve.
+                </p>
+              </div>
+            ) : (
+              <section className={styles.works} aria-label="Obras de este pasaje">
+                <p className={styles.worksHead}>{countLabel(activeWorks.length)} en este pasaje</p>
+                <ol className={styles.workList}>
+                  {activeWorks.map((work) => (
+                    <li key={work.id} className={styles.workItem}>
+                      <figure className={styles.workThumb}>
+                        <img
+                          src={work.image}
+                          width={work.imageWidth}
+                          height={work.imageHeight}
+                          alt={`${work.title}, de ${work.artist} (${work.date})`}
+                          loading="lazy"
+                          decoding="async"
+                        />
+                      </figure>
+                      <div className={styles.workBody}>
+                        <h3 className={styles.workTitle}>{work.title}</h3>
+                        <p className={styles.workArtist}>
+                          {work.artist} · {work.date}
+                        </p>
+                        <p className={styles.workMeta}>
+                          {work.medium} · {work.accessionNumber}
+                        </p>
+                        <p className={styles.workLinks}>
+                          <a href={work.source} target="_blank" rel="noopener noreferrer" className={styles.workLink}>
+                            Ficha en The Met <ArrowUpRight />
+                          </a>
+                          <Link href="/catalog" className={styles.workLink}>
+                            Catálogo FRAME
+                          </Link>
+                        </p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            )}
+          </div>
+
+          <footer className={styles.panelFoot}>
+            {activeDoor.slot === 1 || activeDoor.slot === 2 ? (
+              <button type="button" className={styles.shuffleInline} onClick={reshuffle}>
+                <ShuffleIcon />
+                Barajar descubrimiento
+              </button>
+            ) : (
+              <span className={styles.footNote}>
+                {activeDoor.slot === 0 ? "Terracota / 001 · muestra local" : "Catálogo local · 4 obras verificadas"}
+              </span>
+            )}
+            <button type="button" className={styles.backBtn} onClick={returnToRoom}>
+              <BackIcon />
+              Volver al atrio <kbd className={styles.kbd}>Esc</kbd>
+            </button>
+          </footer>
+        </aside>
+      ) : null}
+
+      {/* Dock de navegación del patio */}
+      {inRoom ? (
+        <section className={styles.dock} aria-label="Controles del Atrio" data-hub-ui>
+          <div className={styles.dockTop}>
+            <p className={styles.dockFacing}>
+              <span className={styles.dockKicker}>Mirando al {facingCardinal}</span>
+              <strong className={styles.dockDoor}>{facingDoorName(facingDoor)}</strong>
+            </p>
+            <button type="button" className={styles.shuffleBtn} onClick={reshuffle}>
+              <ShuffleIcon />
+              Barajar temas
+            </button>
+          </div>
+
+          {heading === 3 ? (
+            <form className={styles.dockSearch} role="search" onSubmit={submitDockSearch}>
+              <label htmlFor="hub-search-dock" className="sr-only">
+                Buscar obras en el catálogo local
+              </label>
+              <input
+                id="hub-search-dock"
+                className={styles.dockInput}
+                type="search"
+                inputMode="search"
+                autoComplete="off"
+                maxLength={80}
+                placeholder="Título, artista o tema…"
+                value={searchDraft}
+                onChange={(event) => setSearchDraft(event.target.value)}
+                aria-describedby="hub-search-dock-hint"
+              />
+              <button type="submit" className={styles.dockSearchBtn}>
+                Buscar y entrar
+              </button>
+              <span id="hub-search-dock-hint" className="sr-only">
+                Busca solo entre las cuatro obras verificadas del catálogo local.
+              </span>
+            </form>
+          ) : null}
+
+          <div className={styles.dockControls}>
+            <button
+              type="button"
+              className={styles.rotateBtn}
+              disabled={rotating}
+              onClick={() => rotate(-1)}
+              aria-label="Girar 90 grados a la izquierda"
+              title="Girar a la izquierda (←)"
+            >
+              <RotateIcon direction="left" />
+              <span className={styles.btnText}>Izquierda</span>
+            </button>
+
+            <button type="button" className={styles.enterBtn} data-hub-enter disabled={rotating} onClick={enterFacing} title="Entrar (↑ o Intro)">
+              <span className={styles.enterText}>
+                {heading === 3 ? "Buscar y entrar" : `Entrar en ${facingDoorName(facingDoor)}`}
+              </span>
+              <EnterIcon />
+            </button>
+
+            <button
+              type="button"
+              className={styles.rotateBtn}
+              disabled={rotating}
+              onClick={() => rotate(1)}
+              aria-label="Girar 90 grados a la derecha"
+              title="Girar a la derecha (→)"
+            >
+              <span className={styles.btnText}>Derecha</span>
+              <RotateIcon direction="right" />
+            </button>
+          </div>
+
+          <p className={styles.dockHint}>
+            <kbd>←</kbd> <kbd>→</kbd> girar 90° · <kbd>↑</kbd> o <kbd>Intro</kbd> entrar
+            {heading === 3 ? " · escribe tu búsqueda y pulsa Buscar" : ""}
+          </p>
+        </section>
+      ) : null}
+
+      {/* Ayuda y anuncios para tecnologías de apoyo */}
+      <p className="sr-only">
+        Atrio de cuatro puertas. Usa las flechas izquierda y derecha para girar noventa grados, la
+        flecha arriba o Intro para entrar en la puerta que estás mirando, y Escape para volver al
+        atrio. También puedes usar los botones visibles o deslizar el dedo sobre la escena.
+      </p>
+      <p className="sr-only" aria-live="polite" aria-atomic="true" data-testid="hub-announcement">
+        {announcement}
+      </p>
+    </main>
+  );
+}
