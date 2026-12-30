@@ -23,11 +23,21 @@ import type { Artwork } from "./works";
 export type HubRenderMode = "3d" | "static";
 
 /** Fases de navegación del atrio: intro → patio ⇄ pasaje. */
-export type HubPhase = "intro" | "room" | "entering" | "corridor" | "leaving";
+export type HubPhase = "intro" | "rising" | "room" | "entering" | "corridor" | "leaving";
+
+/** Only an explicit activation of the entry control starts the opening sequence. */
+export function beginIntro(phase: HubPhase, reducedMotion: boolean, webglAvailable: boolean): HubPhase {
+  if (phase !== "intro") return phase;
+  return reducedMotion || !webglAvailable ? "room" : "rising";
+}
+
+export function completeRise(phase: HubPhase): HubPhase {
+  return phase === "rising" ? "room" : phase;
+}
 
 /** A context loss must finish an interrupted navigation instead of waiting for an unmounted rig. */
 export function recoverPhaseAfterContextLoss(phase: HubPhase): HubPhase {
-  return phase === "entering" ? "corridor" : phase === "leaving" ? "room" : phase;
+  return phase === "entering" ? "corridor" : phase === "leaving" || phase === "rising" ? "room" : phase;
 }
 
 /** Decide el modo de dibujo: sin WebGL se usa la vista estática equivalente. */

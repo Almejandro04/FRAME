@@ -78,7 +78,7 @@
 /* Intro estática: techo de vidrio que se desvanece antes de entrar al patio. */
 .ceilingIntro {
   z-index: 3;
-  animation: fbIntroOut 0.9s 1.35s ease forwards;
+  opacity: 1;
   pointer-events: none;
 }
 
@@ -190,16 +190,6 @@
   }
   to {
     opacity: 1;
-  }
-}
-
-@keyframes fbIntroOut {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-    visibility: hidden;
   }
 }
 

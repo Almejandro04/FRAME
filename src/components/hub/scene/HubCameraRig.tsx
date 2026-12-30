@@ -174,6 +174,13 @@ export function HubCameraRig({
     prevHeading.current = heading;
 
     if (phase === "intro") {
+      animation.current = null;
+      applyPose(camera, getIntroPose(0, getRoomFov(viewport)), aspect);
+      invalidate();
+      return;
+    }
+
+    if (phase === "rising") {
       if (reducedMotion) {
         animation.current = null;
         applyPose(camera, getRoomPose(0, getRoomFov(viewport)), aspect);
@@ -235,7 +242,10 @@ export function HubCameraRig({
   useEffect(() => {
     const viewport = { width: size.width, height: size.height };
     const aspect = aspectOf(viewport);
-    if (phase === "corridor" && !animation.current) {
+    if (phase === "intro") {
+      applyPose(camera, getIntroPose(0, getRoomFov(viewport)), aspect);
+      invalidate();
+    } else if (phase === "corridor" && !animation.current) {
       const works = getThemeWorks(doorsRef.current[heading].theme);
       applyPose(camera, getCorridorPose(heading, works, viewport), aspect);
       invalidate();

@@ -11,6 +11,16 @@ assert.notDeepEqual(T.buildHubDoors(7,"cielo")[3].theme.palette,T.buildHubDoors(
 assert.equal(H.recoverPhaseAfterContextLoss("entering"),"corridor");assert.equal(H.recoverPhaseAfterContextLoss("leaving"),"room");
 for(const p of ["room","intro","corridor"])assert.equal(H.recoverPhaseAfterContextLoss(p),p);
 cases+=7;
+assert.equal(H.beginIntro("intro",false,true),"rising");
+assert.equal(H.beginIntro("intro",true,true),"room");
+assert.equal(H.beginIntro("intro",false,false),"room");
+assert.equal(H.beginIntro("rising",false,true),"rising");
+assert.equal(H.beginIntro("room",false,true),"room");
+assert.equal(H.completeRise("intro"),"intro"); // No auto-completion while waiting.
+assert.equal(H.completeRise("rising"),"room");
+assert.equal(H.recoverPhaseAfterContextLoss("intro"),"intro");
+assert.equal(H.recoverPhaseAfterContextLoss("rising"),"room");
+cases+=9;
 const near=(a,b,e=1e-6)=>Math.abs(a-b)<e;
 for(const [width,height] of [[1920,1080],[1366,768],[1024,768],[768,1024],[390,844],[360,800],[320,640]]){
 const viewport={width,height},fov=C.getRoomFov(viewport),intro=C.getIntroPose(0,fov);

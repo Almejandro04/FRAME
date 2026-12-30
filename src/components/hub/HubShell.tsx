@@ -23,7 +23,7 @@ import {
   searchWorks,
   type HubDoor,
 } from "@/data/hubThemes";
-import { recoverPhaseAfterContextLoss, type HubPhase } from "@/data/hubState";
+import { beginIntro, completeRise, recoverPhaseAfterContextLoss, type HubPhase } from "@/data/hubState";
 import { hasWebGL } from "@/lib/webgl";
 import { SceneBoundary } from "@/components/exhibition/SceneBoundary";
 import { HubFallback } from "./HubFallback";
@@ -196,7 +196,7 @@ export function HubShell() {
     reducedMotionRef.current = reduce;
     setGlState(webgl ? "ok" : "failed");
     glStateRef.current = webgl ? "ok" : "failed";
-    const startPhase: HubPhase = reduce ? "room" : "intro";
+    const startPhase: HubPhase = "intro";
     phaseRef.current = startPhase;
     setPhase(startPhase);
     setBooted(true);
@@ -226,8 +226,9 @@ export function HubShell() {
   /* ----- Acciones ----- */
 
   const finishIntro = useCallback(() => {
-    if (phaseRef.current !== "intro") return;
-    commitPhase("room");
+    const current = phaseRef.current;
+    const next = beginIntro(current, reducedMotionRef.current, glStateRef.current === "ok");
+    if (next !== current) commitPhase(next);
   }, [commitPhase]);
 
   const faceSlot = useCallback(
@@ -335,7 +336,9 @@ export function HubShell() {
   );
 
   const handleIntroDone = useCallback(() => {
-    if (phaseRef.current === "intro") commitPhase("room");
+    const current = phaseRef.current;
+    const next = completeRise(current);
+    if (next !== current) commitPhase(next);
   }, [commitPhase]);
 
   const handleArrive = useCallback(() => {
@@ -364,14 +367,6 @@ export function HubShell() {
     commitPhase(recoverPhaseAfterContextLoss(current));
   }, [commitPhase, finishTurn]);
 
-  /* ----- Introducción estática (sin WebGL): avance temporizado ----- */
-
-  useEffect(() => {
-    if (!booted || phase !== "intro" || glState !== "failed") return;
-    const timer = window.setTimeout(() => finishIntro(), reducedMotion ? 0 : 2400);
-    return () => window.clearTimeout(timer);
-  }, [booted, finishIntro, glState, phase, reducedMotion]);
-
   /* ----- Teclado ----- */
 
   useEffect(() => {
@@ -391,13 +386,8 @@ export function HubShell() {
       const interactive = tag === "BUTTON" || tag === "A" || Boolean(target?.closest?.("button, a, [role='button']"));
       const currentPhase = phaseRef.current;
 
-      if (currentPhase === "intro") {
-        if ((event.key === "Enter" || event.key === " " || event.key === "Escape") && (!interactive || event.key === "Escape")) {
-          event.preventDefault();
-          finishIntro();
-        }
-        return;
-      }
+      // The native button handles Enter/Space; no global key dismisses the intro.
+      if (currentPhase === "intro" || currentPhase === "rising") return;
 
       if (currentPhase === "room") {
         if (event.key === "ArrowLeft") {
@@ -427,7 +417,7 @@ export function HubShell() {
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [booted, enterFacing, finishIntro, returnToRoom, rotate]);
+  }, [booted, enterFacing, returnToRoom, rotate]);
 
   /* ----- Gesto táctil sobre la escena (deslizar para girar / entrar / volver) ----- */
 
@@ -470,6 +460,10 @@ export function HubShell() {
       setAnnouncement("El Atrio. Introducción: mirando al lucernario.");
       return;
     }
+    if (phase === "rising") {
+      setAnnouncement("Incorporándote en el Atrio.");
+      return;
+    }
     if (phase === "room") {
       const card = headingInfo(heading).cardinal;
       const door = doorsRef.current[heading];
@@ -509,7 +503,7 @@ export function HubShell() {
     previousFocusPhase.current = phase;
     if (phase === "corridor" && previous !== "corridor") {
       stageRef.current?.querySelector<HTMLElement>('[data-hub-corridor-title]')?.focus({preventScroll:true});
-    } else if (phase === "room" && (previous === "leaving" || previous === "corridor" || previous === "intro")) {
+    } else if (phase === "room" && (previous === "leaving" || previous === "corridor" || previous === "intro" || previous === "rising")) {
       stageRef.current?.querySelector<HTMLElement>('[data-hub-enter]')?.focus({preventScroll:true});
     }
   }, [phase]);
@@ -531,7 +525,7 @@ export function HubShell() {
   const introVisible = booted && phase === "intro";
   const inRoom = phase === "room";
   const inCorridor = phase === "corridor" && activeDoor !== null && activeTheme !== null;
-  const travelling = phase === "entering" || phase === "leaving";
+  const travelling = phase === "rising" || phase === "entering" || phase === "leaving";
   const loaderHidden = glState === "failed" || sceneReady;
 
   /* ----- Pantalla de arranque ----- */
@@ -671,8 +665,8 @@ export function HubShell() {
             Una pausa <em>bajo el lucernario.</em>
           </p>
           <p className={styles.introText}>
-            Cuatro galerías se abren en torno a este patio de piedra y bronce. Cuando la luz te
-            devuelva al suelo, estarás frente a Mi galería.
+            Cuatro galerías se abren en torno a este patio de piedra y bronce. Cuando estés listo,
+            incorpórate y descubre Mi galería.
           </p>
           <button type="button" className={styles.introBtn} onClick={finishIntro} data-hub-ui>
             Entrar ahora
@@ -691,9 +685,11 @@ export function HubShell() {
       {/* Estado de viaje */}
       {travelling ? (
         <p className={styles.travelNote} role="status" aria-live="off">
-          {phase === "entering"
-            ? `Cruzando el arco hacia ${activeDoor ? facingDoorName(activeDoor) : "el pasaje"}…`
-            : "Volviendo al Atrio…"}
+          {phase === "rising"
+            ? "Incorporándote en el Atrio…"
+            : phase === "entering"
+              ? `Cruzando el arco hacia ${activeDoor ? facingDoorName(activeDoor) : "el pasaje"}…`
+              : "Volviendo al Atrio…"}
         </p>
       ) : null}
 
