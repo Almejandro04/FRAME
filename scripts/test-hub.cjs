@@ -1,0 +1,30 @@
+// Offline tests against the modules imported by HubShell and HubCameraRig.
+const fs=require("node:fs"),ts=require("typescript"),assert=require("node:assert/strict");
+const THREE=require("three");
+require.extensions[".ts"]=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,f);
+const S=require("../src/data/hubSpace.ts"),T=require("../src/data/hubThemes.ts"),C=require("../src/data/hubCamera.ts"),H=require("../src/data/hubState.ts"),{WORKS}=require("../src/data/works.ts");
+let cases=0;
+for(let seed=0;seed<128;seed++){const doors=T.buildHubDoors(seed,"cielo");assert.equal(doors.length,4);assert.deepEqual(doors.map(d=>d.slot),[0,1,2,3]);assert.notEqual(doors[1].theme.id,doors[2].theme.id);assert.equal(doors[1].theme.workIds.filter(id=>doors[2].theme.workIds.includes(id)).length,0);assert.deepEqual(T.buildHubDoors(seed,"cielo"),doors);cases++;}
+for(const [q,n] of [["cielo",1],["Van Gogh",3],["retrato",1],["no-coincidencia-123",0],["!!!",0],["",4]]){assert.equal(T.searchWorks(q).works.length,n,q);cases++;}
+assert.notEqual(T.buildHubDoors(7,"flores")[3].theme.motif,T.buildHubDoors(7,"bodegón")[3].theme.motif);
+assert.notDeepEqual(T.buildHubDoors(7,"cielo")[3].theme.palette,T.buildHubDoors(7,"paisaje")[3].theme.palette);
+assert.equal(H.recoverPhaseAfterContextLoss("entering"),"corridor");assert.equal(H.recoverPhaseAfterContextLoss("leaving"),"room");
+for(const p of ["room","intro","corridor"])assert.equal(H.recoverPhaseAfterContextLoss(p),p);
+cases+=7;
+const near=(a,b,e=1e-6)=>Math.abs(a-b)<e;
+for(const [width,height] of [[1920,1080],[1366,768],[1024,768],[768,1024],[390,844],[360,800],[320,640]]){
+const viewport={width,height},fov=C.getRoomFov(viewport),intro=C.getIntroPose(0,fov);
+assert.ok(intro.target[1]-intro.position[1]>8);assert.deepEqual(C.getIntroPose(1,fov),C.getRoomPose(0,fov));
+for(let d=0;d<4;d++){const pose=C.getRoomPose(d,fov),cam=new THREE.PerspectiveCamera(fov,width/height,.08,110);cam.position.set(...pose.position);cam.lookAt(...pose.target);cam.updateProjectionMatrix();cam.updateMatrixWorld();
+for(const [x,y] of [[-2.2,1.65],[2.2,1.65],[0,S.HUB_SPACE.portal.apexY]]){const p=new THREE.Vector3(...S.corridorPoint(d,S.HUB_SPACE.half,x,y)).project(cam);assert.ok(Math.abs(p.x)<=1&&Math.abs(p.y)<=1,`Portal ${width}x${height} direction ${d}`);}
+assert.equal(S.normalizeHeading(d+4),d);
+const start=C.getTravelPose(d,WORKS,viewport,0,"enter"),end=C.getTravelPose(d,WORKS,viewport,1,"enter"),reverse=C.getTravelPose(d,WORKS,viewport,0,"return"),arrived=C.getTravelPose(d,WORKS,viewport,1,"return");
+assert.ok(start.position.every((a,i)=>near(a,pose.position[i])));assert.ok(end.position.every((a,i)=>near(a,reverse.position[i])));assert.ok(arrived.position.every((a,i)=>near(a,pose.position[i])));cases++;}
+}
+for(let n=1;n<=4;n++){const layout=T.layoutEndWall(WORKS.slice(0,n));for(const p of layout.placements)assert.ok(near(p.width/p.height,p.work.imageWidth/p.work.imageHeight));
+for(let i=0;i<layout.placements.length;i++)for(let j=i+1;j<layout.placements.length;j++){const a=layout.placements[i],b=layout.placements[j],border=T.END_WALL.frameBorder;assert.ok(Math.abs(a.x-b.x)+1e-6>=(a.width+b.width)/2+2*border||Math.abs(a.y-b.y)+1e-6>=(a.height+b.height)/2+2*border);}
+cases++;
+}
+for(const gl of [true,false])assert.equal(H.resolveRenderMode(gl),gl?"3d":"static");cases+=2;
+for(let i=0;i<4;i++)for(let j=0;j<4;j++){const a=S.HEADINGS[i].direction,b=S.HEADINGS[j].direction;assert.equal(a.reduce((sum,v,k)=>sum+v*b[k],0),i===j?1:Math.abs(i-j)===2?-1:0);cases++;}
+console.log(`FRAME hub: ${cases} offline cases passed; seven viewport sizes and four paths.`);
