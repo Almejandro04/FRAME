@@ -1,0 +1,36 @@
+name: FRAME CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Typecheck, offline tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - name: Install locked dependencies
+        run: npm ci
+      - name: Generate Next.js types
+        run: npm exec -- next typegen
+      - name: TypeScript
+        run: npm run typecheck
+      - name: Camera geometry (offline)
+        run: node scripts/test-camera.cjs
+      - name: Atrium navigation (offline)
+        run: node scripts/test-hub.cjs
+      - name: Production build
+        run: npm run build
