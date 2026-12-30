@@ -62,4 +62,34 @@ for(const [width,height] of [[1920,1080],[1366,768],[1024,768],[768,1024],[390,8
    }cases++;
  }
 }
+// Entrance stops at the exterior edge, and the walking/turning envelopes overlap smoothly.
+assert.deepEqual(C.getStationMotion(0),{depart:0,walk:0,arrive:0});
+assert.deepEqual(C.getStationMotion(1),{depart:1,walk:1,arrive:1});
+assert.ok(C.getStationMotion(.20).depart>0&&C.getStationMotion(.20).walk>0);
+assert.ok(C.getStationMotion(.76).walk<1&&C.getStationMotion(.76).arrive>0);
+assert.ok(C.stationTravelDuration(0)>=1.9&&C.stationTravelDuration(60)<=4.1);
+cases+=5;
+for(const viewport of [{width:1366,height:768},{width:390,height:844}]){
+ for(let d=0;d<4;d++){
+  const dir=S.headingDirection(d),along=p=>p.reduce((v,x,i)=>v+x*dir[i],0);
+  const doorway=C.getCorridorPose(d,WORKS,viewport);
+  assert.ok(along(doorway.position)>=S.HUB_SPACE.corridor.start&&along(doorway.position)<S.HUB_SPACE.corridor.start+.5);
+  assert.deepEqual(C.getTravelPose(d,WORKS,viewport,1),doorway);
+  let prev=-1;
+  for(let i=0;i<=100;i++){const p=C.getTravelPose(d,WORKS,viewport,i/100);const next=along(p.position);assert.ok(next>=prev-1e-9);prev=next;}
+  cases++;
+  for(let from=0;from<=4;from++)for(let to=0;to<=4;to++)if(from!==to){
+    const a=C.getCorridorPose(d,WORKS,viewport,undefined,from),b=C.getCorridorPose(d,WORKS,viewport,undefined,to);
+    const axisA=C.getAxialPose(d,along(a.position),viewport),axisB=C.getAxialPose(d,along(b.position),viewport);
+    let lastAlong=along(a.position);
+    for(let i=0;i<=100;i++){
+      const {depart,walk,arrive}=C.getStationMotion(i/100);
+      const p=axisA.position.map((x,k)=>x+(axisB.position[k]-x)*walk+(a.position[k]-x)*(1-depart)+(b.position[k]-axisB.position[k])*arrive);
+      assert.ok(S.isInsideCorridor(d,p[0],p[2]));assert.ok(p[1]>.5&&p[1]<S.HUB_SPACE.corridor.height-1);
+      const step=along(p);assert.ok((step-lastAlong)*(along(b.position)-along(a.position))>=-1e-8);lastAlong=step;
+      if(i===0||i===100)assert.ok(p.every((x,k)=>near(x,(i===0?a:b).position[k])));
+    }cases++;
+  }
+ }
+}
 console.log(`FRAME hub: ${cases} offline cases passed; seven room and eight station viewport sizes; four directions.`);

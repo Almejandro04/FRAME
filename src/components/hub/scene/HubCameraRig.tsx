@@ -13,6 +13,8 @@ import {
   getRoomPose,
   getRoomFov,
   getTravelPose,
+  getStationMotion,
+  stationTravelDuration,
   type HubCameraPose,
   type HubViewport,
 } from "@/data/hubCamera";
@@ -37,12 +39,11 @@ interface CameraKeyframe {
   readonly quaternion: THREE.Quaternion;
   readonly fov: number;
   readonly film: number;
-  readonly duration: number;
 }
 
 type Animation =
   | { readonly kind: "intro"; elapsed: number }
-  | { readonly kind: "navigate"; elapsed: number; readonly frames: readonly CameraKeyframe[]; readonly destination: "station" | "return" }
+  | { readonly kind: "navigate"; elapsed: number; readonly frames: readonly CameraKeyframe[]; readonly duration: number; readonly departureOffset: THREE.Vector3; readonly arrivalOffset: THREE.Vector3; readonly destination: "station" | "return" }
   | {
       readonly kind: "rotate";
       elapsed: number;
@@ -96,6 +97,7 @@ export function HubCameraRig({
   const invalidate = useThree((state) => state.invalidate);
 
   const ghost = useMemo(() => new THREE.PerspectiveCamera(), []);
+  const turnScratch = useMemo(() => new THREE.Quaternion(), []);
   const animation = useRef<Animation | null>(null);
   const animationClock = useRef<{ current: Animation; started: number } | null>(null);
   const prevPhase = useRef<HubPhase | null>(null);
@@ -184,17 +186,22 @@ export function HubCameraRig({
     const goal = destination === "return" ? getRoomPose(heading, getRoomFov(viewport))
       : getCorridorPose(heading, works, viewport, undefined, stationRef.current);
     const targetAlong = goal.position[0] * dir[0] + goal.position[2] * dir[2];
-    const frame = (pose: HubCameraPose, duration: number): CameraKeyframe => ({
-      position: new THREE.Vector3(...pose.position), quaternion: quaternionForPose(pose,new THREE.Quaternion()),
-      fov: pose.fov, film: pose.filmOffset, duration,
+    const frame = (pose: HubCameraPose): CameraKeyframe => ({
+      position: new THREE.Vector3(...pose.position), quaternion: quaternionForPose(pose, new THREE.Quaternion()),
+      fov: pose.fov, film: pose.filmOffset,
     });
     const frames: CameraKeyframe[] = [
-      { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov, film: camera.filmOffset, duration: 0 },
-      frame(getAxialPose(heading, Math.max(0,currentAlong), viewport),0.46),
-      frame(getAxialPose(heading, targetAlong, viewport), Math.max(0.35,Math.min(2.65, Math.abs(targetAlong-currentAlong)/7))),
-      frame(goal,0.56),
+      { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov, film: camera.filmOffset },
+      frame(getAxialPose(heading, Math.max(0, currentAlong), viewport)),
+      frame(getAxialPose(heading, targetAlong, viewport)),
+      frame(goal),
     ];
-    animation.current={kind:"navigate", elapsed:0, frames, destination};
+    animation.current = {
+      kind: "navigate", elapsed: 0, frames, destination,
+      duration: stationTravelDuration(targetAlong - currentAlong),
+      departureOffset: frames[0].position.clone().sub(frames[1].position),
+      arrivalOffset: frames[3].position.clone().sub(frames[2].position),
+    };
     invalidate();
   };
 
@@ -320,9 +327,8 @@ export function HubCameraRig({
 
     if (current.kind === "navigate") {
       const frames = current.frames;
-      let time = current.elapsed, index = 1;
-      while (index < frames.length && time >= frames[index].duration) {time -= frames[index].duration; index++;}
-      if (index >= frames.length) {
+      const t = clamp01(current.elapsed / current.duration);
+      if (t >= 1) {
         const works = getThemeWorks(doorsRef.current[heading].theme);
         const final = current.destination === "return" ? getRoomPose(heading, getRoomFov(viewport))
           : getCorridorPose(heading, works, viewport, undefined, stationRef.current);
@@ -332,10 +338,15 @@ export function HubCameraRig({
         if (current.destination === "return") onArriveRef.current();
         return;
       }
-      const a = frames[index-1], b = frames[index], t = easeInOutCubic(time / b.duration);
-      cam.position.lerpVectors(a.position,b.position,t);
-      cam.quaternion.slerpQuaternions(a.quaternion,b.quaternion,t);
-      cam.fov=a.fov+(b.fov-a.fov)*t; cam.filmOffset=a.film+(b.film-a.film)*t;
+      const { depart, walk, arrive } = getStationMotion(t);
+      const [from, axisFrom, axisTo, goal] = frames;
+      cam.position.lerpVectors(axisFrom.position, axisTo.position, walk)
+        .addScaledVector(current.departureOffset, 1 - depart)
+        .addScaledVector(current.arrivalOffset, arrive);
+      turnScratch.slerpQuaternions(from.quaternion, axisFrom.quaternion, depart);
+      cam.quaternion.slerpQuaternions(turnScratch, goal.quaternion, arrive);
+      cam.fov = axisFrom.fov + (from.fov - axisFrom.fov) * (1 - depart) + (goal.fov - axisTo.fov) * arrive;
+      cam.filmOffset = from.film * (1 - depart) + goal.film * arrive;
       cam.aspect=aspect; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); invalidate();
       return;
     }

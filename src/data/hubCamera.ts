@@ -48,7 +48,7 @@ export const INTRO_CAMERA = {
 
 export const DURATIONS = {
   rotate: 0.62,
-  travel: 2.5,
+  travel: 2.35,
   intro: INTRO_CAMERA.duration,
 } as const;
 
@@ -81,6 +81,26 @@ export function clamp01(value: number): number {
 export function easeInOutCubic(t: number): number {
   const x = clamp01(t);
   return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+}
+
+/** Quintic easing: zero velocity and acceleration at the endpoints. */
+export function smoothStep(t: number): number {
+  const x = clamp01(t);
+  return x * x * x * (x * (x * 6 - 15) + 10);
+}
+
+/** Overlap the gaze, walking and approach phases instead of stopping at each waypoint. */
+export function getStationMotion(t: number) {
+  const x = clamp01(t);
+  return {
+    depart: smoothStep(x / 0.37),
+    walk: smoothStep((x - 0.08) / 0.84),
+    arrive: smoothStep((x - 0.63) / 0.37),
+  };
+}
+
+export function stationTravelDuration(distance: number): number {
+  return Math.min(4.1, Math.max(1.9, 1.45 + Math.abs(distance) / 6.5));
 }
 
 /* -------------------------------------------------------------------------- */
@@ -219,7 +239,7 @@ export function getCorridorPose(
 ): HubCameraPose {
   const placements = layoutBays(works);
   const index = clampStation(station, placements.length);
-  if (index === 0) return getAxialPose(heading, HUB_SPACE.corridor.start + 1.7, viewport);
+  if (index === 0) return getAxialPose(heading, HUB_SPACE.corridor.start + 0.22, viewport);
   const bay = placements[index - 1];
   const width = Math.max(viewport.width, 1), height = Math.max(viewport.height, 1), aspect = width / height;
   const compact = isCompactViewport(viewport);
@@ -259,7 +279,10 @@ export function getTravelPose(
   const h = normalizeHeading(heading);
   const from = getRoomPose(h, getRoomFov(viewport));
   const to = getCorridorPose(h, works, viewport);
-  const eased = easeInOutCubic(direction === "enter" ? t : 1 - clamp01(t));
+  const progress = direction === "enter" ? clamp01(t) : 1 - clamp01(t);
+  if (progress === 0) return from;
+  if (progress === 1) return to;
+  const eased = smoothStep(progress);
   const lerp = (a: number, b: number) => a + (b - a) * eased;
 
   // La altura sigue una curva suave para no rozar el suelo ni el dintel.
@@ -268,11 +291,10 @@ export function getTravelPose(
     lerp(from.position[1], to.position[1]),
     lerp(from.position[2], to.position[2]),
   ];
-  const target: Vec3 = [
-    lerp(from.target[0], to.target[0]),
-    lerp(from.target[1], to.target[1]),
-    lerp(from.target[2], to.target[2]),
-  ];
+  // Rotate the gaze naturally while advancing; do not interpolate a moving look-at point.
+  const endPitch = Math.atan2(to.target[1] - to.position[1], 12);
+  const pitch = STANDING_PITCH + (endPitch - STANDING_PITCH) * smoothStep(progress);
+  const target = targetFromGaze(position, yawForHeading(h), pitch, 12);
   return {
     position,
     target,

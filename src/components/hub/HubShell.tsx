@@ -723,6 +723,15 @@ export function HubShell() {
         </p>
       ) : null}
 
+      {/* The visitor pauses at the threshold before choosing a work. */}
+      {inCorridor && station === 0 && activeDoor && activeTheme ? (
+        <div className={styles.corridorReveal} aria-hidden="true">
+          <span className={styles.corridorRevealPlace}>Pasaje {headingInfo(activeDoor.slot).cardinal}</span>
+          <p className={styles.corridorRevealTitle}>{activeTheme.name}</p>
+          <span className={styles.corridorRevealRule} />
+        </div>
+      ) : null}
+
       {/* Panel del pasaje */}
       {inCorridor && activeDoor && activeTheme ? (
         <aside className={styles.panel} aria-label={`Pasaje ${headingInfo(activeDoor.slot).cardinal}: ${activeTheme.name}`} data-hub-ui>
