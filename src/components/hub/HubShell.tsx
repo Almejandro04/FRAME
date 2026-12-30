@@ -11,6 +11,7 @@ import {
   type CSSProperties,
   type FormEvent,
   type TouchEvent,
+  type WheelEvent,
 } from "react";
 import { BrandMark } from "@/components/site/BrandMark";
 import { normalizeHeading, HUB_SLOTS, headingInfo, type DoorSlot, type Heading } from "@/data/hubSpace";
@@ -24,6 +25,7 @@ import {
   type HubDoor,
 } from "@/data/hubThemes";
 import { beginIntro, completeRise, recoverPhaseAfterContextLoss, type HubPhase } from "@/data/hubState";
+import { clampStation } from "@/data/hubBays";
 import { hasWebGL } from "@/lib/webgl";
 import { SceneBoundary } from "@/components/exhibition/SceneBoundary";
 import { HubFallback } from "./HubFallback";
@@ -141,6 +143,9 @@ export function HubShell() {
   const [reducedMotion, setReducedMotion] = useState(false);
   const [phase, setPhase] = useState<HubPhase>("intro");
   const [heading, setHeading] = useState<Heading>(0);
+  const [station, setStation] = useState(0);
+  const stationRef = useRef(0);
+  const lastWheel = useRef(0);
   const [activeSlot, setActiveSlot] = useState<DoorSlot | null>(null);
   const [discoverySeed, setDiscoverySeed] = useState(0);
   const [searchDraft, setSearchDraft] = useState("");
@@ -164,6 +169,7 @@ export function HubShell() {
 
   phaseRef.current = phase;
   headingRef.current = heading;
+  stationRef.current = station;
   activeSlotRef.current = activeSlot;
   doorsRef.current = doors;
   reducedMotionRef.current = reducedMotion;
@@ -259,15 +265,28 @@ export function HubShell() {
     [commitHeading],
   );
 
+  const selectStation = useCallback((value: number) => {
+    if (phaseRef.current !== "corridor" || activeSlotRef.current === null) return;
+    const door = doorsRef.current[activeSlotRef.current];
+    if (!door) return;
+    const next = clampStation(value, getThemeWorks(door.theme).length);
+    stationRef.current = next;
+    setStation(next);
+  }, []);
+  const stepStation = useCallback((delta: number) => selectStation(stationRef.current + delta), [selectStation]);
+  const resetStation = useCallback(() => {stationRef.current = 0; setStation(0);}, []);
+
   const applySearch = useCallback((raw: string) => {
     const clean = raw.slice(0, 80);
+    resetStation();
     setSearchDraft(clean);
     setAppliedQuery(clean.trim());
-  }, []);
+  }, [resetStation]);
 
   const enterSlot = useCallback(
     (slot: DoorSlot) => {
       if (phaseRef.current !== "room" || rotatingRef.current) return;
+      resetStation();
       const target = normalizeHeading(slot);
       if (target === 3) applySearch(searchDraft);
       if (target !== headingRef.current) commitHeading(target);
@@ -280,7 +299,7 @@ export function HubShell() {
         commitPhase("entering");
       }
     },
-    [applySearch, commitHeading, commitPhase, searchDraft],
+    [applySearch, commitHeading, commitPhase, resetStation, searchDraft],
   );
 
   const enterFacing = useCallback(() => {
@@ -300,8 +319,9 @@ export function HubShell() {
   }, [commitPhase]);
 
   const reshuffle = useCallback(() => {
+    resetStation();
     setDiscoverySeed((current) => nextDiscoverySeed(current || 0x1a2b3c4d));
-  }, []);
+  }, [resetStation]);
 
   const submitDockSearch = useCallback(
     (event: FormEvent<HTMLFormElement>) => {
@@ -407,17 +427,15 @@ export function HubShell() {
         return;
       }
 
-      if (currentPhase === "corridor") {
-        if (event.key === "ArrowDown" && !target?.closest?.("[data-hub-ui]")) {
-          event.preventDefault();
-          returnToRoom();
-        }
+      if (currentPhase === "corridor" && !interactive && !target?.closest?.("[data-hub-ui]")) {
+        if (["ArrowRight", "ArrowUp", "PageDown"].includes(event.key)) {event.preventDefault(); stepStation(1);}
+        else if (["ArrowLeft", "ArrowDown", "PageUp"].includes(event.key)) {event.preventDefault(); stepStation(-1);}
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [booted, enterFacing, returnToRoom, rotate]);
+  }, [booted, enterFacing, returnToRoom, rotate, stepStation]);
 
   /* ----- Gesto táctil sobre la escena (deslizar para girar / entrar / volver) ----- */
 
@@ -444,12 +462,19 @@ export function HubShell() {
       if (current === "room") {
         if (Math.abs(dx) > Math.abs(dy)) rotate(dx < 0 ? 1 : -1);
         else if (dy < 0) enterFacing();
-      } else if (current === "corridor" && dy > 0 && Math.abs(dy) > Math.abs(dx)) {
-        returnToRoom();
+      } else if (current === "corridor") {
+        stepStation(Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : -1) : (dy < 0 ? 1 : -1));
       }
     },
-    [enterFacing, returnToRoom, rotate],
+    [enterFacing, rotate, stepStation],
   );
+
+  const onStageWheel = useCallback((event: WheelEvent<HTMLElement>) => {
+    if (phaseRef.current !== "corridor" || (event.target as HTMLElement)?.closest?.("[data-hub-ui]")) return;
+    const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+    const now = performance.now();
+    if (Math.abs(delta) > 18 && now - lastWheel.current > 850) {lastWheel.current = now; stepStation(delta > 0 ? 1 : -1);}
+  }, [stepStation]);
 
   const announcedDoor = facingDoorName(doors[heading]);
   /* ----- Anuncios para lector de pantalla ----- */
@@ -488,6 +513,8 @@ export function HubShell() {
       setAnnouncement(
         `Pasaje ${card}, ${door.theme.name}. Sin resultados en el catálogo local para la búsqueda.`,
       );
+    } else if (station > 0 && works[station-1]) {
+      setAnnouncement(`Obra ${station} de ${works.length}: ${works[station-1].title}, ${works[station-1].artist}.`);
     } else {
       const first = works[0];
       setAnnouncement(
@@ -496,7 +523,7 @@ export function HubShell() {
           .join("; ")}${first ? "." : "."}`,
       );
     }
-  }, [activeSlot, appliedQuery, booted, discoverySeed, doors, phase]);
+  }, [activeSlot, appliedQuery, booted, discoverySeed, doors, phase, station]);
 
   useEffect(() => {
     const previous = previousFocusPhase.current;
@@ -553,6 +580,7 @@ export function HubShell() {
       data-testid="hub"
       data-phase={phase}
       data-heading={heading}
+      data-station={station}
       data-gl={glState}
       data-surface={glState === "ok" ? "3d" : "static"}
       data-reduced-motion={reducedMotion ? "true" : "false"}
@@ -560,6 +588,7 @@ export function HubShell() {
       aria-busy={travelling ? "true" : "false"}
       onTouchStart={onStageTouchStart}
       onTouchEnd={onStageTouchEnd}
+      onWheel={onStageWheel}
     >
       <h1 className="sr-only">El Atrio de FRAME: cruce de cuatro galerías</h1>
 
@@ -570,6 +599,7 @@ export function HubShell() {
             <HubCanvas
               phase={phase}
               heading={heading}
+              station={station}
               doors={doors}
               reducedMotion={reducedMotion}
               onIntroDone={handleIntroDone}
@@ -583,7 +613,7 @@ export function HubShell() {
         </div>
       ) : (
         <div className={styles.stage}>
-          <HubFallback phase={phase} heading={heading} doors={doors} activeSlot={activeSlot} onSelectSlot={handleSelectSlot} />
+          <HubFallback phase={phase} heading={heading} station={station} doors={doors} activeSlot={activeSlot} onSelectSlot={handleSelectSlot} />
         </div>
       )}
 
@@ -784,9 +814,10 @@ export function HubShell() {
             ) : (
               <section className={styles.works} aria-label="Obras de este pasaje">
                 <p className={styles.worksHead}>{countLabel(activeWorks.length)} en este pasaje</p>
+                <p className={styles.stationHint}>Cada crujía contiene una obra. Explora el pasaje con la rueda, un gesto o los controles.</p>
                 <ol className={styles.workList}>
-                  {activeWorks.map((work) => (
-                    <li key={work.id} className={styles.workItem}>
+                  {activeWorks.map((work, index) => (
+                    <li key={work.id} className={styles.workItem} data-active={station === index + 1 ? "true" : undefined}>
                       <figure className={styles.workThumb}>
                         <img
                           src={work.image}
@@ -805,6 +836,9 @@ export function HubShell() {
                         <p className={styles.workMeta}>
                           {work.medium} · {work.accessionNumber}
                         </p>
+                        <button type="button" className={styles.viewWork} aria-current={station === index + 1 ? "true" : undefined} onClick={() => selectStation(index + 1)}>
+                          {station === index + 1 ? "Obra actual" : `Ver obra ${index + 1}`}
+                        </button>
                         <p className={styles.workLinks}>
                           <a href={work.source} target="_blank" rel="noopener noreferrer" className={styles.workLink}>
                             Ficha en The Met <ArrowUpRight />
@@ -821,6 +855,11 @@ export function HubShell() {
             )}
           </div>
 
+          {activeWorks.length > 0 && <nav className={styles.stationNav} aria-label="Recorrido por obras" data-hub-ui>
+            <button type="button" className={styles.stationBtn} onClick={() => stepStation(-1)} disabled={station === 0} aria-label="Obra anterior">← Anterior</button>
+            <span role="status" className={styles.stationCounter}>{station === 0 ? "Vista del pasaje" : `${station} / ${activeWorks.length}`}</span>
+            <button type="button" className={styles.stationBtn} onClick={() => stepStation(1)} disabled={station >= activeWorks.length} aria-label="Siguiente obra">{station === 0 ? "Primera obra" : "Siguiente"} →</button>
+          </nav>}
           <footer className={styles.panelFoot}>
             {activeDoor.slot === 1 || activeDoor.slot === 2 ? (
               <button type="button" className={styles.shuffleInline} onClick={reshuffle}>
@@ -924,7 +963,7 @@ export function HubShell() {
       <p className="sr-only">
         Atrio de cuatro puertas. Usa las flechas izquierda y derecha para girar noventa grados, la
         flecha arriba o Intro para entrar en la puerta que estás mirando, y Escape para volver al
-        atrio. También puedes usar los botones visibles o deslizar el dedo sobre la escena.
+        atrio. En el pasaje usa anterior y siguiente para inspeccionar obras. También puedes usar los botones visibles o deslizar el dedo sobre la escena.
       </p>
       <p className="sr-only" aria-live="polite" aria-atomic="true" data-testid="hub-announcement">
         {announcement}

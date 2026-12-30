@@ -39,23 +39,23 @@ export const HUB_SPACE = {
   corridor: {
     /** Distancia desde el centro del patio donde empieza el pasaje (cara exterior del muro). */
     start: 6.05,
-    length: 24,
+    length: 59.2,
     /** Distancia desde el centro donde termina la pared del fondo. */
-    end: 30.05,
+    end: 65.25,
     halfWidth: 2.2,
     height: 7.6,
     /** Ritmo de nervaduras / marcos a lo largo del pasaje. */
     ribOffsets: [3.1, 7.5, 11.9, 16.3, 20.7] as readonly number[],
     /** Línea de luz continua en el techo. */
-    ceilingStrip: { width: 0.95, from: 0.9, to: 22.6 },
+    ceilingStrip: { width: 0.95, from: 0.9, to: 58.4 },
     /** Ancho del zócalo/lambrín y del filete superior. */
     dadoHeight: 1.25,
     runnerHalfWidth: 0.86,
   },
   /** Límites de la planta completa para sombras y niebla. */
   bounds: {
-    min: -30.2,
-    max: 30.2,
+    min: -65.5,
+    max: 65.5,
   },
 } as const;
 

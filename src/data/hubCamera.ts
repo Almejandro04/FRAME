@@ -4,7 +4,7 @@
  */
 
 import type { Artwork } from "./works";
-import { layoutEndWall } from "./hubThemes";
+import { BAY_PLAN, clampStation, layoutBays } from "./hubBays";
 import {
   HUB_SPACE,
   corridorPoint,
@@ -202,63 +202,43 @@ export function isCompactViewport(viewport: HubViewport): boolean {
  * pintura se desplaza ópticamente a la izquierda para dejar libre el panel
  * lateral; en móvil queda arriba, sobre la hoja inferior.
  */
-export function getCorridorPose(
-  heading: number,
-  works: readonly Artwork[],
-  viewport: HubViewport,
-  fovOverride?: number,
-): HubCameraPose {
-  const width = Math.max(viewport.width, 1);
-  const height = Math.max(viewport.height, 1);
+/** Entry viewpoint looks along the axis; the distant architectural tail is non-navigable. */
+export function getAxialPose(heading: number, along: number, viewport: HubViewport): HubCameraPose {
+  const width = Math.max(1, viewport.width), height = Math.max(1, viewport.height);
   const aspect = width / height;
   const compact = isCompactViewport(viewport);
-  const fov = fovOverride ?? getCorridorFov(aspect);
-  const tan = Math.tan((fov * Math.PI) / 360);
-  const layout = layoutEndWall(works);
-  const artCenterY = (layout.minY + layout.maxY) / 2;
+  const fov = compact ? 68 : 55;
+  return {position: corridorPoint(heading, along, 0, 1.65),
+    target: corridorPoint(heading, along + 12, 0, 3.1), fov, filmOffset: 0};
+}
 
-  let freeWidth: number;
-  let freeHeight: number;
-  let centerX: number;
-  let centerY: number;
-  let eyeY: number;
-
-  if (compact) {
-    freeWidth = CORRIDOR_CAMERA.compact.freeWidth;
-    freeHeight = CORRIDOR_CAMERA.compact.freeHeight;
-    centerX = 0.5;
-    centerY = CORRIDOR_CAMERA.compact.centerScreenY;
-    eyeY = CORRIDOR_CAMERA.compact.eyeY;
-  } else {
-    const panel = Math.min(
-      CORRIDOR_CAMERA.desktop.panelMax,
-      Math.max(CORRIDOR_CAMERA.desktop.panelMin, width * CORRIDOR_CAMERA.desktop.panelRatio),
-    );
-    const gutter = Math.min(44, width * 0.035);
-    freeWidth = Math.max(0.46, (width - panel - gutter * 2) / width);
-    freeHeight = CORRIDOR_CAMERA.desktop.freeHeight;
-    centerX = (width - panel - gutter) / 2 / width;
-    centerY = CORRIDOR_CAMERA.desktop.centerScreenY;
-    eyeY = CORRIDOR_CAMERA.desktop.eyeY;
-  }
-
-  const distanceForWidth = layout.width / (2 * tan * aspect * freeWidth);
-  const distanceForHeight = layout.height / (2 * tan * freeHeight);
-  const distance = Math.max(
-    CORRIDOR_CAMERA.minDistance,
-    Math.min(CORRIDOR_CAMERA.maxDistance, Math.max(distanceForWidth, distanceForHeight)),
-  );
-
-  const artPlane = HUB_SPACE.corridor.end - CORRIDOR_CAMERA.artPlaneOffset;
-  const cameraAlong = artPlane - distance;
-  const position = corridorPoint(heading, cameraAlong, 0, eyeY);
-  // Desplazamiento vertical de la mirada para subir/bajar la obra en pantalla.
-  const targetY = artCenterY - (0.5 - centerY) * 2 * distance * tan;
-  const target = corridorPoint(heading, HUB_SPACE.corridor.end, 0, targetY);
-  // Desplazamiento óptico horizontal (filmOffset de Three.js) sin keystone.
+/** An artwork gets an orthogonal, undistorted view on the opposite side of its bay. */
+export function getCorridorPose(
+  heading: number, works: readonly Artwork[], viewport: HubViewport,
+  _fovOverride?: number, station = 0,
+): HubCameraPose {
+  const placements = layoutBays(works);
+  const index = clampStation(station, placements.length);
+  if (index === 0) return getAxialPose(heading, HUB_SPACE.corridor.start + 1.7, viewport);
+  const bay = placements[index - 1];
+  const width = Math.max(viewport.width, 1), height = Math.max(viewport.height, 1), aspect = width / height;
+  const compact = isCompactViewport(viewport);
+  const cameraLateral = -bay.side * 1.66;
+  const d = BAY_PLAN.wallPlane + Math.abs(cameraLateral);
+  const panel = Math.min(392, Math.max(300, width * 0.31));
+  const freeWidth = compact ? 0.87 : Math.max(0.4, (width - panel - 60) / width);
+  const freeHeight = compact ? (height < 450 ? 0.24 : 0.30) : 0.71;
+  const centerX = compact ? 0.5 : (width - panel - 28) / (2 * width);
+  const centerY = compact ? (height < 450 ? 0.19 : 0.26) : 0.49;
+  const tanRequired = Math.max((bay.width + 2 * BAY_PLAN.frameBorder) / (2 * d * aspect * freeWidth),
+    (bay.height + 2 * BAY_PLAN.frameBorder) / (2 * d * freeHeight));
+  const fov = Math.min(110, Math.max(compact ? 60 : 42, 2 * Math.atan(tanRequired) * 180 / Math.PI + 2));
+  const tan = Math.tan(fov * Math.PI / 360);
+  // Translate the horizontal gaze vertically instead of tilting the image (no keystone).
+  const y = bay.y - (0.5 - centerY) * 2 * d * tan;
   const filmOffset = (0.5 - centerX) * 2 * tan * aspect * 35 * Math.min(aspect, 1);
-
-  return { position, target, fov, filmOffset };
+  return { position: corridorPoint(heading, bay.distance, cameraLateral, y),
+    target: corridorPoint(heading, bay.distance, bay.side * BAY_PLAN.wallPlane, y), fov, filmOffset };
 }
 
 /* -------------------------------------------------------------------------- */

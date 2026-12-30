@@ -8,6 +8,7 @@ import {
   clamp01,
   easeInOutCubic,
   getCorridorPose,
+  getAxialPose,
   getIntroPose,
   getRoomPose,
   getRoomFov,
@@ -15,7 +16,7 @@ import {
   type HubCameraPose,
   type HubViewport,
 } from "@/data/hubCamera";
-import type { DoorSlot, Heading } from "@/data/hubSpace";
+import { headingDirection, type Heading } from "@/data/hubSpace";
 import type { HubPhase } from "@/data/hubState";
 import { getThemeWorks, type HubDoor } from "@/data/hubThemes";
 import type { Artwork } from "@/data/works";
@@ -23,6 +24,7 @@ import type { Artwork } from "@/data/works";
 interface HubCameraRigProps {
   readonly phase: HubPhase;
   readonly heading: Heading;
+  readonly station: number;
   readonly doors: readonly HubDoor[];
   readonly reducedMotion: boolean;
   readonly onIntroDone: () => void;
@@ -30,8 +32,17 @@ interface HubCameraRigProps {
   readonly onArrive: () => void;
 }
 
+interface CameraKeyframe {
+  readonly position: THREE.Vector3;
+  readonly quaternion: THREE.Quaternion;
+  readonly fov: number;
+  readonly film: number;
+  readonly duration: number;
+}
+
 type Animation =
   | { readonly kind: "intro"; elapsed: number }
+  | { readonly kind: "navigate"; elapsed: number; readonly frames: readonly CameraKeyframe[]; readonly destination: "station" | "return" }
   | {
       readonly kind: "rotate";
       elapsed: number;
@@ -73,6 +84,7 @@ function applyPose(camera: THREE.PerspectiveCamera, pose: HubCameraPose, aspect:
 export function HubCameraRig({
   phase,
   heading,
+  station,
   doors,
   reducedMotion,
   onIntroDone,
@@ -88,6 +100,9 @@ export function HubCameraRig({
   const animationClock = useRef<{ current: Animation; started: number } | null>(null);
   const prevPhase = useRef<HubPhase | null>(null);
   const prevHeading = useRef<Heading>(heading);
+  const prevStation = useRef(station);
+  const stationRef = useRef(station);
+  stationRef.current = station;
   const sizeRef = useRef<HubViewport>({ width: size.width, height: size.height });
   const doorsRef = useRef(doors);
   const onIntroDoneRef = useRef(onIntroDone);
@@ -163,6 +178,26 @@ export function HubCameraRig({
     invalidate();
   };
 
+  const startNavigate = (destination: "station" | "return", viewport: HubViewport, works: readonly Artwork[]) => {
+    const dir = headingDirection(heading);
+    const currentAlong = camera.position.x * dir[0] + camera.position.z * dir[2];
+    const goal = destination === "return" ? getRoomPose(heading, getRoomFov(viewport))
+      : getCorridorPose(heading, works, viewport, undefined, stationRef.current);
+    const targetAlong = goal.position[0] * dir[0] + goal.position[2] * dir[2];
+    const frame = (pose: HubCameraPose, duration: number): CameraKeyframe => ({
+      position: new THREE.Vector3(...pose.position), quaternion: quaternionForPose(pose,new THREE.Quaternion()),
+      fov: pose.fov, film: pose.filmOffset, duration,
+    });
+    const frames: CameraKeyframe[] = [
+      { position: camera.position.clone(), quaternion: camera.quaternion.clone(), fov: camera.fov, film: camera.filmOffset, duration: 0 },
+      frame(getAxialPose(heading, Math.max(0,currentAlong), viewport),0.46),
+      frame(getAxialPose(heading, targetAlong, viewport), Math.max(0.35,Math.min(2.65, Math.abs(targetAlong-currentAlong)/7))),
+      frame(goal,0.56),
+    ];
+    animation.current={kind:"navigate", elapsed:0, frames, destination};
+    invalidate();
+  };
+
   /* ----- Transiciones solicitadas por el shell ----- */
   useEffect(() => {
     const viewport = sizeRef.current;
@@ -170,6 +205,8 @@ export function HubCameraRig({
     const works: Artwork[] = getThemeWorks(doorsRef.current[heading].theme);
     const was = prevPhase.current;
     const cameFromHeading = prevHeading.current;
+    const cameFromStation = prevStation.current;
+    prevStation.current = station;
     prevPhase.current = phase;
     prevHeading.current = heading;
 
@@ -218,9 +255,13 @@ export function HubCameraRig({
     }
 
     if (phase === "corridor") {
-      animation.current = null;
-      applyPose(camera, getCorridorPose(heading, works, viewport), aspect);
-      invalidate();
+      if (was === "corridor" && cameFromStation !== station && !reducedMotion) {
+        startNavigate("station", viewport, works);
+      } else {
+        animation.current = null;
+        applyPose(camera, getCorridorPose(heading, works, viewport, undefined, station), aspect);
+        invalidate();
+      }
       return;
     }
 
@@ -230,13 +271,12 @@ export function HubCameraRig({
         applyPose(camera, getRoomPose(heading, getRoomFov(viewport)), aspect);
         onArriveRef.current();
       } else {
-        applyPose(camera, getCorridorPose(heading, works, viewport), aspect);
-        startTravel(heading, "return");
+        startNavigate("return", viewport, works);
       }
     }
     // startRotation/startTravel leen refs estables; no se incluyen como dependencias.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [camera, heading, invalidate, phase, reducedMotion]);
+  }, [camera, heading, invalidate, phase, reducedMotion, station]);
 
   /* ----- Cambios de tamaño o de contenido (búsqueda/barajado) ----- */
   useEffect(() => {
@@ -247,13 +287,13 @@ export function HubCameraRig({
       invalidate();
     } else if (phase === "corridor" && !animation.current) {
       const works = getThemeWorks(doorsRef.current[heading].theme);
-      applyPose(camera, getCorridorPose(heading, works, viewport), aspect);
+      applyPose(camera, getCorridorPose(heading, works, viewport, undefined, station), aspect);
       invalidate();
     } else if (phase === "room" && !animation.current) {
       applyPose(camera, getRoomPose(heading, getRoomFov(viewport)), aspect);
       invalidate();
     }
-  }, [camera, doors, heading, invalidate, phase, size.height, size.width]);
+  }, [camera, doors, heading, invalidate, phase, station, size.height, size.width]);
 
   /* ----- Bucle de animación bajo demanda ----- */
   useFrame((state) => {
@@ -275,6 +315,28 @@ export function HubCameraRig({
       } else {
         invalidate();
       }
+      return;
+    }
+
+    if (current.kind === "navigate") {
+      const frames = current.frames;
+      let time = current.elapsed, index = 1;
+      while (index < frames.length && time >= frames[index].duration) {time -= frames[index].duration; index++;}
+      if (index >= frames.length) {
+        const works = getThemeWorks(doorsRef.current[heading].theme);
+        const final = current.destination === "return" ? getRoomPose(heading, getRoomFov(viewport))
+          : getCorridorPose(heading, works, viewport, undefined, stationRef.current);
+        applyPose(cam, final, aspect);
+        animation.current = null;
+        invalidate();
+        if (current.destination === "return") onArriveRef.current();
+        return;
+      }
+      const a = frames[index-1], b = frames[index], t = easeInOutCubic(time / b.duration);
+      cam.position.lerpVectors(a.position,b.position,t);
+      cam.quaternion.slerpQuaternions(a.quaternion,b.quaternion,t);
+      cam.fov=a.fov+(b.fov-a.fov)*t; cam.filmOffset=a.film+(b.film-a.film)*t;
+      cam.aspect=aspect; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); invalidate();
       return;
     }
 

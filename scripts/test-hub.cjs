@@ -37,4 +37,29 @@ cases++;
 }
 for(const gl of [true,false])assert.equal(H.resolveRenderMode(gl),gl?"3d":"static");cases+=2;
 for(let i=0;i<4;i++)for(let j=0;j<4;j++){const a=S.HEADINGS[i].direction,b=S.HEADINGS[j].direction;assert.equal(a.reduce((sum,v,k)=>sum+v*b[k],0),i===j?1:Math.abs(i-j)===2?-1:0);cases++;}
-console.log(`FRAME hub: ${cases} offline cases passed; seven viewport sizes and four paths.`);
+// Individual artwork stations: spatial layout, bounds, full-frame projection and empty catalog.
+const B=require("../src/data/hubBays.ts");
+const bays=B.layoutBays(WORKS);
+assert.equal(bays.length,4); assert.deepEqual(bays.map(b=>b.side),[-1,1,-1,1]);
+assert.equal(new Set(bays.map(b=>b.distance)).size,4);
+assert.equal(B.layoutBays([]).length,0);assert.equal(B.clampStation(99,4),4);assert.equal(B.clampStation(-1,4),0);assert.equal(B.clampStation(2,0),0);
+assert.equal(B.tailDistances().length,8); assert.ok(B.tailDistances().at(-1)<S.HUB_SPACE.corridor.end);
+for(const b of bays){assert.ok(near(b.width/b.height,b.work.imageWidth/b.work.imageHeight));assert.ok(b.y-b.height/2-B.BAY_PLAN.frameBorder>S.HUB_SPACE.corridor.dadoHeight);cases++;}
+cases+=9;
+for(const [width,height] of [[1920,1080],[1366,768],[1024,768],[768,1024],[390,844],[360,800],[320,568],[844,390]]){
+ const viewport={width,height}, compact=C.isCompactViewport(viewport);
+ for(let d=0;d<4;d++) for(const b of bays){
+   const pose=C.getCorridorPose(d,WORKS,viewport,undefined,b.station),cam=new THREE.PerspectiveCamera(pose.fov,width/height,.08,110);
+   cam.position.set(...pose.position);cam.lookAt(...pose.target);cam.filmOffset=pose.filmOffset;cam.updateProjectionMatrix();cam.updateMatrixWorld();
+   assert.ok(S.isInsideCorridor(d,pose.position[0],pose.position[2]));
+   const border=B.BAY_PLAN.frameBorder;
+   for(const z of [-1,1]) for(const y of [-1,1]){
+     const p=new THREE.Vector3(...S.corridorPoint(d,b.distance+z*(b.width/2+border),b.side*(B.BAY_PLAN.wallPlane-.12),b.y+y*(b.height/2+border))).project(cam);
+     const sx=(p.x+1)/2,sy=(1-p.y)/2;
+     const ceiling=compact?(height<450?.39:.46):.97;
+     const right=compact?.99:1-Math.min(392,Math.max(300,width*.31))/width;
+     assert.ok(sx>=.005&&sx<=right&&sy>=.005&&sy<=ceiling,`Frame ${d}/${b.station} ${width}x${height}: ${sx},${sy}`);
+   }cases++;
+ }
+}
+console.log(`FRAME hub: ${cases} offline cases passed; seven room and eight station viewport sizes; four directions.`);

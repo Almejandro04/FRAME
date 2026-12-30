@@ -26,6 +26,7 @@ function ContextGuard({ onFailure }: { readonly onFailure: () => void }) {
 interface HubCanvasProps {
   readonly phase: HubPhase;
   readonly heading: Heading;
+  readonly station: number;
   readonly doors: readonly HubDoor[];
   readonly reducedMotion: boolean;
   readonly onIntroDone: () => void;
@@ -40,6 +41,7 @@ interface HubCanvasProps {
 export default function HubCanvas({
   phase,
   heading,
+  station,
   doors,
   reducedMotion,
   onIntroDone,
@@ -74,6 +76,7 @@ export default function HubCanvas({
         <HubScene
           phase={phase}
           heading={heading}
+          station={station}
           doors={doors}
           reducedMotion={reducedMotion}
           onIntroDone={onIntroDone}

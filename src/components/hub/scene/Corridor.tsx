@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useEffect, useMemo } from "react";
-import { useLoader } from "@react-three/fiber";
+import { Suspense, useEffect, useMemo, useRef } from "react";
+import { useLoader, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { HUB_SPACE } from "@/data/hubSpace";
 import type { DoorSlot, Heading } from "@/data/hubSpace";
@@ -9,12 +9,12 @@ import { yawForHeading } from "@/data/hubSpace";
 import {
   END_WALL,
   getThemeWorks,
-  layoutEndWall,
   type HubMotif,
   type HubTheme,
   type WorkPlacement,
 } from "@/data/hubThemes";
 import type { Artwork } from "@/data/works";
+import { BAY_PLAN, layoutBays, tailDistances } from "@/data/hubBays";
 import { useCorridorMaterials, type HubCorridorMaterials } from "./hubMaterials";
 
 const S = HUB_SPACE;
@@ -282,7 +282,7 @@ function FramedWork({
       </mesh>
       <mesh position={[0, 0, 0.004]}>
         <planeGeometry args={[width, height]} />
-        <meshBasicMaterial map={texture} toneMapped={false} fog={false} />
+        <meshBasicMaterial map={texture} toneMapped={false} fog={true} />
       </mesh>
       {/* Marco: barras superior e inferior a lo ancho; laterales solo a la altura del lienzo. */}
       <mesh position={[0, height / 2 + border / 2, depth / 2]} material={materials.frame} castShadow>
@@ -314,45 +314,52 @@ function FramedWork({
   );
 }
 
-function ArtworksOnEndWall({
-  works,
-  materials,
-  vistaY,
-}: {
+/** Each verified work occupies its own wall bay, never the terminal wall. */
+function ArtworksInBays({ works, materials }: {
   readonly works: readonly Artwork[];
   readonly materials: HubCorridorMaterials;
-  readonly vistaY: number;
 }) {
-  const layout = useMemo(() => layoutEndWall(works), [works]);
-  const artPlaneZ = -(END - 0.08);
-  return (
-    <group position={[0, 0, artPlaneZ]}>
-      {layout.placements.map((placement) => (
-        <Suspense key={placement.work.id} fallback={null}><FramedWork placement={placement} materials={materials} /></Suspense>
-      ))}
-      {/* Halo cálido que separa las obras de la pared. */}
-      <mesh position={[0, (layout.minY + layout.maxY) / 2, -0.06]} material={materials.accentGlow} renderOrder={1}>
-        <planeGeometry args={[Math.max(layout.width + 2.6, 4.6), Math.max(layout.height + 2, 4.6)]} />
+  const bays = useMemo(() => layoutBays(works), [works]);
+  return <>{bays.map((bay) => (
+    <group key={bay.work.id} name={`bay-${bay.station}`} position={[bay.side * BAY_PLAN.wallPlane, 0, -bay.distance]} rotation={[0, -bay.side * Math.PI / 2, 0]}>
+      <Suspense fallback={null}><FramedWork placement={bay} materials={materials}/></Suspense>
+      <mesh position={[0, bay.y, 0.002]} material={materials.accentGlow} renderOrder={1}>
+        <planeGeometry args={[bay.width + 1.1, bay.height + 1.2]} />
       </mesh>
-      {/* Sin obras: un marco vacío de bronce sostiene el silencio de la búsqueda. */}
-      {layout.placements.length === 0 ? (
-        <group position={[0, END_WALL.centerY, 0.02]}>
-          <mesh position={[0, 0.82, 0]} material={materials.frameGold}>
-            <boxGeometry args={[1.7, 0.07, 0.08]} />
-          </mesh>
-          <mesh position={[0, -0.82, 0]} material={materials.frameGold}>
-            <boxGeometry args={[1.7, 0.07, 0.08]} />
-          </mesh>
-          <mesh position={[-0.82, 0, 0]} material={materials.frameGold}>
-            <boxGeometry args={[0.07, 1.57, 0.08]} />
-          </mesh>
-          <mesh position={[0.82, 0, 0]} material={materials.frameGold}>
-            <boxGeometry args={[0.07, 1.57, 0.08]} />
-          </mesh>
-        </group>
-      ) : null}
     </group>
-  );
+  ))}</>;
+}
+
+/** Eight remote ribs use at most two instanced draw calls per corridor. */
+function TailRibs({ materials, geometries, motif }: {
+  readonly materials: HubCorridorMaterials; readonly geometries: RibGeometrySet; readonly motif: HubMotif;
+}) {
+  const piers = useRef<THREE.InstancedMesh>(null);
+  const crowns = useRef<THREE.InstancedMesh>(null);
+  const invalidate = useThree((state) => state.invalidate);
+  const offsets = useMemo(tailDistances, []);
+  const arch = motif === "ojivas" ? geometries.pointed : geometries.band;
+  useEffect(() => {
+    const matrix = new THREE.Matrix4();
+    offsets.forEach((d, i) => {
+      piers.current?.setMatrixAt(2*i, matrix.makeTranslation(-HALF+0.16, H/2, -d));
+      piers.current?.setMatrixAt(2*i+1, matrix.makeTranslation(HALF-0.16, H/2, -d));
+      const y = arch ? H - (motif === "ojivas" ? 2.95 : HALF) : H-0.24;
+      crowns.current?.setMatrixAt(i, matrix.makeTranslation(0,y,-d));
+    });
+    for (const mesh of [piers.current,crowns.current]) if (mesh) {
+      mesh.instanceMatrix.needsUpdate=true; mesh.computeBoundingSphere();
+    }
+    invalidate();
+  }, [arch, invalidate, motif, offsets]);
+  return <>
+    <instancedMesh ref={piers} args={[undefined, materials.trim, offsets.length*2]}>
+      <boxGeometry args={[0.32,H,0.46]}/>
+    </instancedMesh>
+    <instancedMesh key={arch ? "arch" : "beam"} ref={crowns} args={[arch ?? undefined,materials.trim,offsets.length]}>
+      {!arch && <boxGeometry args={[HALF*2,0.48,0.46]}/>}
+    </instancedMesh>
+  </>;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -374,7 +381,6 @@ export function Corridor({
   const rotation = yawForHeading(heading);
   const stripLength = S.corridor.ceilingStrip.to - S.corridor.ceilingStrip.from;
   const stripZ = -(START + (S.corridor.ceilingStrip.from + S.corridor.ceilingStrip.to) / 2);
-  const vistaY = H - 1.5;
   const dadoH = S.corridor.dadoHeight;
   const runnerW = S.corridor.runnerHalfWidth;
 
@@ -430,29 +436,8 @@ export function Corridor({
           <boxGeometry args={[0.14, 0.1, stripLength + 0.2]} />
         </mesh>
       ))}
-      {/* Charco de luz del fondo sobre el suelo. */}
-      <mesh position={[0, 0.03, -(END - 5.2)]} rotation={[-Math.PI / 2, 0, 0]} material={materials.accentGlow} renderOrder={1}>
-        <planeGeometry args={[HALF * 2 + 0.4, 8.6]} />
-      </mesh>
-
-      {/* Vista luminosa del fondo (sol, luna o jardín según el tema). */}
-      <group position={[0, vistaY, -(END - 0.035)]}>
-        <mesh material={materials.vista}>
-          <circleGeometry args={[0.93, 40]} />
-        </mesh>
-        <mesh position={[0, 0, 0.01]} material={materials.frameGold}>
-          <torusGeometry args={[0.97, 0.055, 10, 44]} />
-        </mesh>
-        <mesh position={[0, 0, 0.005]} material={materials.trim}>
-          <torusGeometry args={[1.1, 0.075, 8, 44]} />
-        </mesh>
-        <mesh position={[0, 0, 0.02]} material={materials.accentGlow} renderOrder={1}>
-          <planeGeometry args={[4.4, 4.4]} />
-        </mesh>
-      </group>
-
-      {/* Obras reales del tema, centradas y sin deformar. */}
-      <ArtworksOnEndWall works={works} materials={materials} vistaY={vistaY} />
+      {/* Physical far cap blends into fog; it is deliberately unadorned. */}
+      <ArtworksInBays works={works} materials={materials} />
 
       {/* Nervaduras rítmicas: geometría propia por motivo. */}
       {S.corridor.ribOffsets.map((offset) => (
@@ -464,6 +449,8 @@ export function Corridor({
           geometries={ribGeometries}
         />
       ))}
+
+      <TailRibs materials={materials} geometries={ribGeometries} motif={theme.motif} />
 
       {/* Luz principal del pasaje. */}
       <pointLight

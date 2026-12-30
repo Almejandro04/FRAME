@@ -14,6 +14,7 @@ import { useHubRoomMaterials } from "./hubMaterials";
 interface HubSceneProps {
   readonly phase: HubPhase;
   readonly heading: Heading;
+  readonly station: number;
   readonly doors: readonly HubDoor[];
   readonly reducedMotion: boolean;
   readonly onIntroDone: () => void;
@@ -36,6 +37,7 @@ function SceneReady({ onReady }: { readonly onReady: () => void }) {
 export function HubScene({
   phase,
   heading,
+  station,
   doors,
   reducedMotion,
   onIntroDone,
@@ -56,7 +58,7 @@ export function HubScene({
   return (
     <>
       <color attach="background" args={["#e7dccb"]} />
-      <fogExp2 attach="fog" args={["#e7dccb", 0.0072]} />
+      <fogExp2 attach="fog" args={["#e7dccb", 0.043]} />
 
       {/* Luz difusa y cálida: cielo del lucernario + sol suave con sombras. */}
       <hemisphereLight args={["#f7f0e2", "#a08d72", 1.45]} />
@@ -95,6 +97,7 @@ export function HubScene({
       <HubCameraRig
         phase={phase}
         heading={heading}
+        station={station}
         doors={doors}
         reducedMotion={reducedMotion}
         onIntroDone={onIntroDone}

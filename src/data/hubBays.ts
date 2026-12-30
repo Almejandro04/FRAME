@@ -1,0 +1,38 @@
+/** Geometry shared by the gallery, camera and tests. 0 = axial overview; 1..n = real works. */
+import { HUB_SPACE, corridorPoint, type Vec3 } from "./hubSpace";
+import { END_WALL, fitAspect, type WorkPlacement } from "./hubThemes";
+import type { Artwork } from "./works";
+
+export const BAY_PLAN = {
+  pitch: 4.4,
+  firstCenter: HUB_SPACE.corridor.start + 5.3,
+  maxWorks: 4,
+  tailRibs: 8,
+  artCenterY: 2.45,
+  wallPlane: HUB_SPACE.corridor.halfWidth - 0.055,
+  maxWidth: 1.73,
+  maxHeight: 1.35,
+  frameBorder: END_WALL.frameBorder,
+} as const;
+export interface BayPlacement extends WorkPlacement {
+  readonly station: number;
+  readonly distance: number;
+  readonly side: -1 | 1;
+}
+export function layoutBays(works: readonly Artwork[]): readonly BayPlacement[] {
+  return works.slice(0, BAY_PLAN.maxWorks).map((work, index) => {
+    const size = fitAspect(work.imageWidth, work.imageHeight, BAY_PLAN.maxWidth, BAY_PLAN.maxHeight);
+    return { work, station: index + 1, distance: BAY_PLAN.firstCenter + index * BAY_PLAN.pitch,
+      side: index % 2 === 0 ? -1 : 1, x: 0, y: BAY_PLAN.artCenterY, ...size };
+  });
+}
+export function clampStation(station: number, workCount: number): number {
+  return Number.isFinite(station) ? Math.max(0, Math.min(Math.trunc(station), Math.min(BAY_PLAN.maxWorks, Math.max(0, workCount)))) : 0;
+}
+export function bayCenter(heading: number, bay: BayPlacement): Vec3 {
+  return corridorPoint(heading, bay.distance, bay.side * BAY_PLAN.wallPlane, bay.y);
+}
+export function tailDistances(): readonly number[] {
+  const last = HUB_SPACE.corridor.ribOffsets.at(-1) ?? 20.7;
+  return Array.from({length: BAY_PLAN.tailRibs}, (_, i) => HUB_SPACE.corridor.start + last + (i + 1) * BAY_PLAN.pitch);
+}

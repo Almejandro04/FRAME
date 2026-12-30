@@ -9,6 +9,7 @@ import styles from "./HubFallback.module.css";
 interface HubFallbackProps {
   readonly phase: HubPhase;
   readonly heading: Heading;
+  readonly station: number;
   readonly doors: readonly HubDoor[];
   readonly activeSlot: DoorSlot | null;
   readonly onSelectSlot: (slot: DoorSlot) => void;
@@ -205,8 +206,7 @@ function CeilingIntroSvg() {
 function CorridorSvg({ door, works }: { readonly door: FallbackDoor; readonly works: readonly FallbackDoor["works"][number][] }) {
   const p = door.palette;
   const ribs = [0.2, 0.36, 0.52, 0.68, 0.84];
-  const count = Math.min(works.length, 4);
-  const artStyle = { "--fb-frame": p.frame, "--fb-gold": p.frameGold } as CSSProperties;
+
   return (
     <svg className={styles.corridorSvg} viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" role="presentation">
       <defs>
@@ -268,31 +268,14 @@ function CorridorSvg({ door, works }: { readonly door: FallbackDoor; readonly wo
           </g>
         );
       })}
-      {/* Vista del fondo (detrás de las obras). */}
-      <g>
-        <circle cx="600" cy="190" r="82" fill="url(#fc-halo)" />
-        <circle cx="600" cy="190" r="42" fill="url(#fc-vista)" stroke={p.frameGold} strokeWidth="6" />
-      </g>
-      {/* Obras reales en la pared del fondo, con su proporción original. */}
-      <foreignObject x="414" y="244" width="372" height="334">
-        <div className={styles.artGrid} data-count={count} style={artStyle}>
-          {works.length === 0 ? (
-            <div className={styles.emptyFrame}>Sin resultados</div>
-          ) : (
-            works.slice(0, 4).map((work) => (
-              <figure key={work.id} className={styles.artCell}>
-                <img
-                  src={work.image}
-                  width={work.imageWidth}
-                  height={work.imageHeight}
-                  alt={`${work.title} — ${work.artist}, ${work.date}`}
-                  decoding="async"
-                />
-              </figure>
-            ))
-          )}
-        </div>
-      </foreignObject>
+      {/* The architectural vanishing point is empty; paintings occupy the side bays. */}
+      <ellipse cx="600" cy="385" rx="190" ry="235" fill="url(#fc-halo)" opacity="0.5" />
+      {works.slice(0,4).map((work,i) => {
+        const scale=1-i*.16, w=154*scale, h=150*scale;
+        const x=i%2===0 ? 62+i*63 : 1200-62-i*63-w, y=310+(1-scale)*120;
+        return <g key={work.id}><rect x={x-5} y={y-5} width={w+10} height={h+10} fill={p.frame} stroke={p.frameGold} strokeWidth="3"/>
+          <image href={work.image} x={x} y={y} width={w} height={h} preserveAspectRatio="xMidYMid meet"/></g>;
+      })}
     </svg>
   );
 }
@@ -301,12 +284,13 @@ function CorridorSvg({ door, works }: { readonly door: FallbackDoor; readonly wo
 /* Composición                                                                 */
 /* -------------------------------------------------------------------------- */
 
-export function HubFallback({ phase, heading, doors, activeSlot, onSelectSlot }: HubFallbackProps) {
+export function HubFallback({ phase, heading, station, doors, activeSlot, onSelectSlot }: HubFallbackProps) {
   const state = buildFallbackState(doors, heading, activeSlot);
   const inCorridor = state.mode === "corridor" && state.activeDoor !== null;
   const activeDoor = state.activeDoor;
   const activeTheme = state.activeTheme;
   const isIntro = phase === "intro";
+  const selected = station > 0 ? state.activeWorks[station-1] : undefined;
   const gridStyle = { "--fb-ui": state.facingDoor.palette.ui } as CSSProperties;
 
   return (
@@ -319,7 +303,11 @@ export function HubFallback({ phase, heading, doors, activeSlot, onSelectSlot }:
     >
       {inCorridor && activeDoor && activeTheme ? (
         <div key={`${activeDoor.slot}-${activeTheme.id}`} className={styles.corridorScene}>
-          <CorridorSvg door={activeDoor} works={state.activeWorks} />
+          {selected ? <div className={styles.stationArt} style={{background: activeDoor.palette.wall}}>
+            <figure style={{borderColor: activeDoor.palette.frameGold, background: activeDoor.palette.frame}}>
+              <img src={selected.image} width={selected.imageWidth} height={selected.imageHeight} alt={`${selected.title}, ${selected.artist}`} />
+            </figure>
+          </div> : <CorridorSvg door={activeDoor} works={state.activeWorks} />}
         </div>
       ) : (
         <div className={isIntro ? `${styles.roomScene} ${styles.roomIntro}` : styles.roomScene}>
