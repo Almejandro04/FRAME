@@ -24,7 +24,7 @@ import {
   searchWorks,
   type HubDoor,
 } from "@/data/hubThemes";
-import { beginIntro, completeRise, recoverPhaseAfterContextLoss, type HubPhase } from "@/data/hubState";
+import { allowsStationShortcut, beginIntro, completeRise, recoverPhaseAfterContextLoss, resolveRenderMode, type HubPhase } from "@/data/hubState";
 import { clampStation } from "@/data/hubBays";
 import { hasWebGL } from "@/lib/webgl";
 import { SceneBoundary } from "@/components/exhibition/SceneBoundary";
@@ -102,7 +102,7 @@ function ArrowUpRight() {
 /* Ayudantes                                                                   */
 /* -------------------------------------------------------------------------- */
 
-type GlState = "ok" | "failed";
+type GlState = "ok" | "failed" | "static";
 
 const CARDS: readonly number[] = [0, 1, 2, 3];
 
@@ -193,15 +193,18 @@ export function HubShell() {
     const parsedSeed = seedParam !== null && /^\d+$/.test(seedParam) ? Number(seedParam) >>> 0 : randomSeed();
     const query = (params.get("q") ?? "").slice(0, 80);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const webgl = hasWebGL();
+    const preferStatic = params.get("vista") === "estatica";
+    const webgl = !preferStatic && hasWebGL();
+    const mode = resolveRenderMode(webgl, preferStatic);
+    const nextGl: GlState = mode === "3d" ? "ok" : preferStatic ? "static" : "failed";
 
     setDiscoverySeed(parsedSeed);
     setSearchDraft(query);
     setAppliedQuery(query.trim());
     setReducedMotion(reduce);
     reducedMotionRef.current = reduce;
-    setGlState(webgl ? "ok" : "failed");
-    glStateRef.current = webgl ? "ok" : "failed";
+    setGlState(nextGl);
+    glStateRef.current = nextGl;
     const startPhase: HubPhase = "intro";
     phaseRef.current = startPhase;
     setPhase(startPhase);
@@ -427,7 +430,7 @@ export function HubShell() {
         return;
       }
 
-      if (currentPhase === "corridor" && !interactive && !target?.closest?.("[data-hub-ui]")) {
+      if (currentPhase === "corridor" && allowsStationShortcut(interactive, Boolean(target?.closest?.("[data-hub-ui]")), Boolean(target?.matches?.("[data-hub-corridor-title]")))) {
         if (["ArrowRight", "ArrowUp", "PageDown"].includes(event.key)) {event.preventDefault(); stepStation(1);}
         else if (["ArrowLeft", "ArrowDown", "PageUp"].includes(event.key)) {event.preventDefault(); stepStation(-1);}
       }
@@ -553,7 +556,7 @@ export function HubShell() {
   const inRoom = phase === "room";
   const inCorridor = phase === "corridor" && activeDoor !== null && activeTheme !== null;
   const travelling = phase === "rising" || phase === "entering" || phase === "leaving";
-  const loaderHidden = glState === "failed" || sceneReady;
+  const loaderHidden = glState !== "ok" || sceneReady;
 
   /* ----- Pantalla de arranque ----- */
 
@@ -588,6 +591,7 @@ export function HubShell() {
       aria-busy={travelling ? "true" : "false"}
       onTouchStart={onStageTouchStart}
       onTouchEnd={onStageTouchEnd}
+      onTouchCancel={() => { touchStart.current = null; }}
       onWheel={onStageWheel}
     >
       <h1 className="sr-only">El Atrio de FRAME: cruce de cuatro galerías</h1>
@@ -706,9 +710,9 @@ export function HubShell() {
       ) : null}
 
       {/* Nota de modo estático */}
-      {glState === "failed" && !introVisible ? (
+      {glState !== "ok" && !introVisible ? (
         <p className={styles.modeNote} role="status">
-          Vista estática · Sin WebGL
+          Vista estática · {glState === "static" ? "Modo elegido" : "Sin WebGL"}
         </p>
       ) : null}
 
@@ -919,7 +923,7 @@ export function HubShell() {
                 onChange={(event) => setSearchDraft(event.target.value)}
                 aria-describedby="hub-search-dock-hint"
               />
-              <button type="submit" className={styles.dockSearchBtn}>
+              <button type="submit" className={styles.dockSearchBtn} disabled={rotating}>
                 Buscar y entrar
               </button>
               <span id="hub-search-dock-hint" className="sr-only">

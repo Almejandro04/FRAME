@@ -4,6 +4,7 @@ import type { CSSProperties } from "react";
 import type { DoorSlot, Heading } from "@/data/hubSpace";
 import { buildFallbackState, type FallbackDoor, type HubPhase } from "@/data/hubState";
 import type { HubDoor } from "@/data/hubThemes";
+import { staticBayRect } from "@/data/hubBays";
 import styles from "./HubFallback.module.css";
 
 interface HubFallbackProps {
@@ -208,7 +209,7 @@ function CorridorSvg({ door, works }: { readonly door: FallbackDoor; readonly wo
   const ribs = [0.2, 0.36, 0.52, 0.68, 0.84];
 
   return (
-    <svg className={styles.corridorSvg} viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid slice" role="presentation">
+    <svg className={styles.corridorSvg} viewBox="0 0 1200 800" preserveAspectRatio="xMidYMid meet" role="presentation">
       <defs>
         <linearGradient id="fc-wall" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0" stopColor={p.wall} />
@@ -271,8 +272,7 @@ function CorridorSvg({ door, works }: { readonly door: FallbackDoor; readonly wo
       {/* The architectural vanishing point is empty; paintings occupy the side bays. */}
       <ellipse cx="600" cy="385" rx="190" ry="235" fill="url(#fc-halo)" opacity="0.5" />
       {works.slice(0,4).map((work,i) => {
-        const scale=1-i*.16, w=154*scale, h=150*scale;
-        const x=i%2===0 ? 62+i*63 : 1200-62-i*63-w, y=310+(1-scale)*120;
+        const {x,y,width:w,height:h}=staticBayRect(i);
         return <g key={work.id}><rect x={x-5} y={y-5} width={w+10} height={h+10} fill={p.frame} stroke={p.frameGold} strokeWidth="3"/>
           <image href={work.image} x={x} y={y} width={w} height={h} preserveAspectRatio="xMidYMid meet"/></g>;
       })}
@@ -302,7 +302,7 @@ export function HubFallback({ phase, heading, station, doors, activeSlot, onSele
       style={gridStyle}
     >
       {inCorridor && activeDoor && activeTheme ? (
-        <div key={`${activeDoor.slot}-${activeTheme.id}`} className={styles.corridorScene}>
+        <div key={`${activeDoor.slot}-${activeTheme.id}`} className={styles.corridorScene} style={{background: activeDoor.palette.haze}}>
           {selected ? <div className={styles.stationArt} style={{background: activeDoor.palette.wall}}>
             <figure style={{borderColor: activeDoor.palette.frameGold, background: activeDoor.palette.frame}}>
               <img src={selected.image} width={selected.imageWidth} height={selected.imageHeight} alt={`${selected.title}, ${selected.artist}`} />

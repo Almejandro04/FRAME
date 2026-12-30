@@ -1685,3 +1685,5 @@
 }
 @media (prefers-reduced-motion: reduce) { .corridorReveal { animation: none; } }
 [data-reduced-motion="true"] .corridorReveal { animation: none; }
+
+.dockSearchBtn:disabled { opacity: .55; cursor: not-allowed; }

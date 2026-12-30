@@ -106,6 +106,7 @@ export function HubCameraRig({
   const stationRef = useRef(station);
   stationRef.current = station;
   const sizeRef = useRef<HubViewport>({ width: size.width, height: size.height });
+  const previousViewport = useRef<HubViewport>({ width: size.width, height: size.height });
   const doorsRef = useRef(doors);
   const onIntroDoneRef = useRef(onIntroDone);
   const onArriveRef = useRef(onArrive);
@@ -289,6 +290,14 @@ export function HubCameraRig({
   useEffect(() => {
     const viewport = { width: size.width, height: size.height };
     const aspect = aspectOf(viewport);
+    const resized = previousViewport.current.width !== viewport.width || previousViewport.current.height !== viewport.height;
+    previousViewport.current = viewport;
+    if (resized && animation.current?.kind === "navigate") {
+      // Reframe from the live pose; never finish with obsolete desktop/portrait keyframes.
+      const works = getThemeWorks(doorsRef.current[heading].theme);
+      startNavigate(animation.current.destination, viewport, works);
+      return;
+    }
     if (phase === "intro") {
       applyPose(camera, getIntroPose(0, getRoomFov(viewport)), aspect);
       invalidate();

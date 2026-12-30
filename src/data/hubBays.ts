@@ -36,3 +36,13 @@ export function tailDistances(): readonly number[] {
   const last = HUB_SPACE.corridor.ribOffsets.at(-1) ?? 20.7;
   return Array.from({length: BAY_PLAN.tailRibs}, (_, i) => HUB_SPACE.corridor.start + last + (i + 1) * BAY_PLAN.pitch);
 }
+
+/** Overview slots in the static SVG: two separated bays per side, never overlapping. */
+export function staticBayRect(index: number) {
+  const far = Math.floor(index / 2) > 0;
+  const scale = far ? 0.72 : 1;
+  const width = 154 * scale, height = 150 * scale;
+  const nearEdge = far ? 245 : 62;
+  return { x: index % 2 === 0 ? nearEdge : 1200 - nearEdge - width,
+    y: 310 + (1 - scale) * 120, width, height };
+}

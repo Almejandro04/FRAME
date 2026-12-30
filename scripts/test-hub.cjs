@@ -35,7 +35,7 @@ for(let n=1;n<=4;n++){const layout=T.layoutEndWall(WORKS.slice(0,n));for(const p
 for(let i=0;i<layout.placements.length;i++)for(let j=i+1;j<layout.placements.length;j++){const a=layout.placements[i],b=layout.placements[j],border=T.END_WALL.frameBorder;assert.ok(Math.abs(a.x-b.x)+1e-6>=(a.width+b.width)/2+2*border||Math.abs(a.y-b.y)+1e-6>=(a.height+b.height)/2+2*border);}
 cases++;
 }
-for(const gl of [true,false])assert.equal(H.resolveRenderMode(gl),gl?"3d":"static");cases+=2;
+for(const gl of [true,false])for(const prefer of [true,false]){assert.equal(H.resolveRenderMode(gl,prefer),gl&&!prefer?"3d":"static");cases++;}
 for(let i=0;i<4;i++)for(let j=0;j<4;j++){const a=S.HEADINGS[i].direction,b=S.HEADINGS[j].direction;assert.equal(a.reduce((sum,v,k)=>sum+v*b[k],0),i===j?1:Math.abs(i-j)===2?-1:0);cases++;}
 // Individual artwork stations: spatial layout, bounds, full-frame projection and empty catalog.
 const B=require("../src/data/hubBays.ts");
@@ -91,5 +91,15 @@ for(const viewport of [{width:1366,height:768},{width:390,height:844}]){
     }cases++;
   }
  }
+}
+// Keyboard shortcuts work from the focused corridor title but never hijack actual controls.
+for(const [interactive,inside,title,expected] of [[false,false,false,true],[false,true,false,false],[false,true,true,true],[true,true,true,false],[true,false,false,false]]){
+ assert.equal(H.allowsStationShortcut(interactive,inside,title),expected);cases++;
+}
+// All fallback overview frames are confined to the side bays, including borders.
+const staticRects=Array.from({length:4},(_,i)=>B.staticBayRect(i));
+for(let i=0;i<staticRects.length;i++){
+ const a=staticRects[i];assert.ok(i%2===0?a.x+a.width+5<410:a.x-5>790);cases++;
+ for(let j=i+1;j<staticRects.length;j++){const b=staticRects[j];assert.ok(a.x+a.width+10<b.x||b.x+b.width+10<a.x);cases++;}
 }
 console.log(`FRAME hub: ${cases} offline cases passed; seven room and eight station viewport sizes; four directions.`);

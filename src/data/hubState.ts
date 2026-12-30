@@ -22,6 +22,11 @@ import type { Artwork } from "./works";
 
 export type HubRenderMode = "3d" | "static";
 
+/** The programmatically focused corridor heading must still support station shortcuts. */
+export function allowsStationShortcut(interactive: boolean, insideControls: boolean, corridorTitle: boolean): boolean {
+  return !interactive && (!insideControls || corridorTitle);
+}
+
 /** Fases de navegación del atrio: intro → patio ⇄ pasaje. */
 export type HubPhase = "intro" | "rising" | "room" | "entering" | "corridor" | "leaving";
 
@@ -41,8 +46,8 @@ export function recoverPhaseAfterContextLoss(phase: HubPhase): HubPhase {
 }
 
 /** Decide el modo de dibujo: sin WebGL se usa la vista estática equivalente. */
-export function resolveRenderMode(webglAvailable: boolean): HubRenderMode {
-  return webglAvailable ? "3d" : "static";
+export function resolveRenderMode(webglAvailable: boolean, preferStatic = false): HubRenderMode {
+  return webglAvailable && !preferStatic ? "3d" : "static";
 }
 
 export function slotHeading(slot: DoorSlot | number): Heading {
