@@ -16,6 +16,7 @@ import {
 import type { Artwork } from "@/data/works";
 import { BAY_PLAN, layoutBays, tailDistances } from "@/data/hubBays";
 import { useCorridorMaterials, type HubCorridorMaterials } from "./hubMaterials";
+import { DreamcoreLayers } from "./DreamcoreLayers";
 
 const S = HUB_SPACE;
 const START = S.corridor.start;
@@ -428,6 +429,7 @@ export function Corridor({
       ))}
 
       {/* Luz cenital continua y su marco. */}
+      {!theme.atmosphere && <>
       <mesh position={[0, H - 0.03, stripZ]} material={materials.strip}>
         <boxGeometry args={[S.corridor.ceilingStrip.width, 0.03, stripLength]} />
       </mesh>
@@ -436,11 +438,12 @@ export function Corridor({
           <boxGeometry args={[0.14, 0.1, stripLength + 0.2]} />
         </mesh>
       ))}
-      {/* Physical far cap blends into fog; it is deliberately unadorned. */}
+      </>}
+      {/* The painting positions never depend on the atmosphere. */}
       <ArtworksInBays works={works} materials={materials} />
 
       {/* Nervaduras rítmicas: geometría propia por motivo. */}
-      {S.corridor.ribOffsets.map((offset) => (
+      {theme.atmosphere !== "blue-garden" && S.corridor.ribOffsets.map((offset) => (
         <Rib
           key={`${theme.motif}-${offset}`}
           distance={START + offset}
@@ -450,13 +453,14 @@ export function Corridor({
         />
       ))}
 
-      <TailRibs materials={materials} geometries={ribGeometries} motif={theme.motif} />
+      {theme.atmosphere !== "blue-garden" && <TailRibs materials={materials} geometries={ribGeometries} motif={theme.motif} />}
+      <DreamcoreLayers theme={theme} materials={materials} />
 
       {/* Luz principal del pasaje. */}
       <pointLight
         position={[0, H - 1.3, -(START + 10.5)]}
         color={theme.palette.light}
-        intensity={68}
+        intensity={theme.atmosphere === "poolrooms" ? 29 : theme.atmosphere === "blue-garden" ? 48 : 68}
         distance={34}
         decay={2}
       />

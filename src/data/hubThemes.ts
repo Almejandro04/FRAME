@@ -12,6 +12,7 @@
  */
 
 import { WORKS, getWork, type Artwork } from "./works";
+import { derivePersonalPalette, personalIdentityHash } from "./personalPalette";
 
 /* -------------------------------------------------------------------------- */
 /* Paletas, motivos y temas                                                    */
@@ -58,6 +59,7 @@ export interface HubTheme {
   readonly kicker: string;
   readonly description: string;
   readonly motif: HubMotif;
+  readonly atmosphere?: "poolrooms" | "blue-garden";
   readonly palette: HubPalette;
   /** Identificadores de obras de `WORKS`, siempre únicos. */
   readonly workIds: readonly number[];
@@ -137,6 +139,21 @@ const JADE_PALETTE: HubPalette = {
   pot: "#d7cdb4",
   ui: "#2f6b5f",
   uiInk: "#12261f",
+};
+
+const POOLROOM_PALETTE: HubPalette = {
+  haze: "#aac7c6", wall: "#e6c1cd", wallAccent: "#a8bfc5", trim: "#f3dce7",
+  floor: "#87c8cd", ceiling: "#e3cadb", frame: "#eae8e3", frameGold: "#a8b7b9",
+  glow: "#ffe8f1", light: "#f7d8ea", hemiSky: "#ecf7ff", hemiGround: "#64a8b3",
+  horizon: ["#94c5d2", "#70b6c3", "#245e75"], leaf: "#648e82", pot: "#d0e1e2",
+  ui: "#8c4e71", uiInk: "#301d2e",
+};
+const BLUE_GARDEN_PALETTE: HubPalette = {
+  haze: "#235869", wall: "#345c70", wallAccent: "#396a68", trim: "#8fc5c9",
+  floor: "#365f59", ceiling: "#244558", frame: "#e1e4d9", frameGold: "#88a7ad",
+  glow: "#a4edf5", light: "#99d9ef", hemiSky: "#d7f3ff", hemiGround: "#28534c",
+  horizon: ["#a2f0f3", "#589eac", "#1d4b60"], leaf: "#418a74", pot: "#306475",
+  ui: "#246077", uiInk: "#112d39",
 };
 
 const DUSK_PALETTE: HubPalette = {
@@ -259,40 +276,41 @@ const MIST_PALETTE: HubPalette = {
   uiInk: "#152430",
 };
 
-/** Puerta 0 · Mi galería: la muestra Terracota original como demostración. */
-export const TERRACOTA_DEMO_THEME: HubTheme = {
-  id: "terracota-demo",
-  kind: "demo",
-  name: "Mi galería",
-  kicker: "Galería de demostración · Terracota / 001",
-  description:
-    "La sala Terracota original, montada aquí como muestra local de ejemplo. Cuatro pinturas del Metropolitan Museum of Art en dominio público. Es una demostración: no hay cuenta ni se guardan cambios.",
-  motif: "arcos",
-  palette: TERRACOTA_PALETTE,
-  workIds: WORKS.map((work) => work.id),
-};
+/** Reusable theme constructor for the future studio; local verified corpus only for now. */
+export function buildPersonalTheme(galleryIdentity: string, orderedIds: readonly number[]): HubTheme {
+  const ids = [...new Set(orderedIds)].filter(id => WORKS.some(work=>work.id===id));
+  const hash = personalIdentityHash(ids, galleryIdentity);
+  const motifs: readonly HubMotif[] = ["arcos","nichos","ondas"];
+  return { id: `personal-${hash}`, kind: "demo", name: "Mi galería",
+    kicker: "Galería personal · Demostración local",
+    description: "Una galería blanca que obtiene acentos de las obras expuestas. Esta muestra usa pinturas Open Access: todavía no hay cuenta, edición ni guardado.",
+    motif: ids.length ? motifs[hash%motifs.length] : "arcos", palette: derivePersonalPalette(ids, galleryIdentity), workIds: ids };
+}
+export const TERRACOTA_DEMO_THEME = buildPersonalTheme("frame-demo", WORKS.map(work=>work.id));
 
 export const DISCOVERY_THEMES: readonly HubTheme[] = [
   {
     id: "jardin-jade",
     kind: "discovery",
-    name: "Jardín de jade",
-    kicker: "Descubrimiento · Jade botánico",
+    name: "Jardín azul",
+    kicker: "Descubrimiento de hoy · Jardín botánico",
     description:
-      "Dos maneras de mirar lo que crece: el trigo mecido por el viento y un ramo que se niega a marchitarse.",
+      "Un pasaje de ventanas cian y jardines donde el paisaje y las flores inspiran el espacio.",
     motif: "celosia",
-    palette: JADE_PALETTE,
+    atmosphere: "blue-garden",
+    palette: BLUE_GARDEN_PALETTE,
     workIds: [436535, 436525],
   },
   {
     id: "hora-violeta",
     kind: "discovery",
-    name: "Hora violeta",
-    kicker: "Descubrimiento · Crepúsculo celeste",
+    name: "Poolrooms",
+    kicker: "Descubrimiento de hoy · Reflejos de porcelana",
     description:
-      "Una mesa quieta y un rostro que sostiene la mirada cuando la tarde se vuelve violeta.",
-    motif: "ojivas",
-    palette: DUSK_PALETTE,
+      "Los turquesas del bodegón y los tonos cálidos del retrato inspiran azulejos pastel y reflejos de agua. La relación es cromática, no una escena acuática de las obras.",
+    motif: "arcos",
+    atmosphere: "poolrooms",
+    palette: POOLROOM_PALETTE,
     workIds: [435882, 436529],
   },
   {
@@ -349,21 +367,24 @@ export const DISCOVERY_MATCHINGS: readonly (readonly [string, string])[] = [
 export const SEARCH_THEMES = {
   cielo: {
     name: "Cielo suspendido",
-    description: "Una galería de piedra blanca y luz azul, como un mirador suspendido sobre las nubes.",
-    motif: "arcos" as HubMotif,
+    description: "Un corredor de ventanas luminosas y horizonte azul, inspirado por el cielo de las obras.",
+    motif: "celosia" as HubMotif,
+    atmosphere: "blue-garden" as const,
     palette: AZURE_PALETTE,
   },
   paisaje: {
     name: "Horizonte abierto",
     description: "La búsqueda se vuelve campo: espigas, cielo y profundidad de paisaje.",
-    motif: "arcos" as HubMotif,
-    palette: SAFFRON_PALETTE,
+    motif: "celosia" as HubMotif,
+    atmosphere: "blue-garden" as const,
+    palette: BLUE_GARDEN_PALETTE,
   },
   flores: {
-    name: "Jardín de porcelana",
-    description: "La búsqueda florece en una sala de jade y pétalos serenos.",
+    name: "Jardín azul",
+    description: "La búsqueda florece en un jardín de luz cian y pétalos serenos.",
     motif: "celosia" as HubMotif,
-    palette: JADE_PALETTE,
+    atmosphere: "blue-garden" as const,
+    palette: BLUE_GARDEN_PALETTE,
   },
   bodegon: {
     name: "Mesa de ámbar",
@@ -442,6 +463,32 @@ export function selectDiscoveryPair(seed: number): DiscoveryPair {
     east: themeById(swap ? secondId : firstId),
     south: themeById(swap ? firstId : secondId),
   };
+}
+
+/** Local calendar day, independent of UTC offset and intra-day time. */
+export function calendarDay(date: Date): number {
+  return Math.floor(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000);
+}
+/** Rotate through disjoint pairings without repeating the previous day; randomize orientation by date. */
+export function dailyDiscoverySeed(date: Date): number {
+  const day = calendarDay(date);
+  // Date-keyed anchors on alternate days. The intervening day chooses among pairs
+  // that differ from both neighbors, so random selection cannot repeat back to back.
+  const relative = day - Math.floor(Date.UTC(2026,11,30)/86_400_000);
+  const size = DISCOVERY_MATCHINGS.length;
+  const anchor = (offset:number) => Math.floor(mulberry32(Math.floor(offset/2)>>>0)()*size);
+  let target: number;
+  if (relative % 2 === 0) target = anchor(relative);
+  else {
+    const forbidden = new Set([anchor(relative-1),anchor(relative+1)]);
+    const options = Array.from({length:size},(_,i)=>i).filter(i=>!forbidden.has(i));
+    target = options[Math.floor(mulberry32((day ^ 0x713ecb)>>>0)()*options.length)];
+  }
+  let seed = Math.floor(mulberry32(day >>> 0)() * 0x100000000) >>> 0;
+  for (let attempt = 0; attempt < 4096; attempt++, seed = (seed + 1) >>> 0) {
+    if (matchingForSeed(seed) === target) return seed;
+  }
+  throw new Error("No se encontró una semilla diaria válida");
 }
 
 /** Semilla siguiente (determinista) que cambia el emparejamiento y, con él, ambos temas. */
@@ -554,6 +601,7 @@ export function buildSearchTheme(rawQuery: string, works: readonly Artwork[]): H
         : preset.description,
     motif: preset.motif,
     palette: preset.palette,
+    atmosphere: "atmosphere" in preset ? preset.atmosphere : undefined,
     workIds: works.map((work) => work.id),
   };
 }

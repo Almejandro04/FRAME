@@ -102,4 +102,22 @@ for(let i=0;i<staticRects.length;i++){
  const a=staticRects[i];assert.ok(i%2===0?a.x+a.width+5<410:a.x-5>790);cases++;
  for(let j=i+1;j<staticRects.length;j++){const b=staticRects[j];assert.ok(a.x+a.width+10<b.x||b.x+b.width+10<a.x);cases++;}
 }
+// Daily discovery and collection-derived palette: stable today, a different pairing tomorrow.
+const P=require("../src/data/personalPalette.ts");
+for(let day=0;day<120;day++){
+ const a=new Date(2026,11,30+day,0,1),b=new Date(2026,11,30+day,23,59),next=new Date(2026,11,31+day,12);
+ assert.equal(T.dailyDiscoverySeed(a),T.dailyDiscoverySeed(b));
+ const today=T.selectDiscoveryPair(T.dailyDiscoverySeed(a)),tomorrow=T.selectDiscoveryPair(T.dailyDiscoverySeed(next));
+ assert.notEqual(today.matching,tomorrow.matching);
+ assert.notEqual(today.east.id,today.south.id);
+ assert.equal(today.east.workIds.filter(id=>today.south.workIds.includes(id)).length,0);cases++;
+}
+const ids=WORKS.map(w=>w.id);
+const empty=P.derivePersonalPalette([],"one");assert.equal(empty.wall,"#ffffff");assert.equal(empty.ceiling,"#ffffff");
+assert.deepEqual(P.derivePersonalPalette(ids,"one"),P.derivePersonalPalette(ids,"one"));
+assert.notDeepEqual(P.derivePersonalPalette([436529],"one"),P.derivePersonalPalette([435882],"one"));
+assert.notDeepEqual(T.buildPersonalTheme("one",ids).id,T.buildPersonalTheme("two",ids).id);
+assert.notDeepEqual(T.buildPersonalTheme("one",ids).id,T.buildPersonalTheme("one",[...ids].reverse()).id);
+assert.deepEqual(T.buildPersonalTheme("one",[ids[0],ids[0],999999]).workIds,[ids[0]]);
+cases+=7;
 console.log(`FRAME hub: ${cases} offline cases passed; seven room and eight station viewport sizes; four directions.`);

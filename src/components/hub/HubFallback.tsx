@@ -269,6 +269,20 @@ function CorridorSvg({ door, works }: { readonly door: FallbackDoor; readonly wo
           </g>
         );
       })}
+      {door.atmosphere === "poolrooms" && <g aria-hidden="true">
+        {Array.from({length:12},(_,i)=><line key={`tile-${i}`} x1={i*100} y1="0" x2={410+i*31.6} y2="150" stroke="#aa8b9e" strokeWidth="1.1" opacity=".5"/>)}
+        {[0,1,2,3,4,5].map(i=><line key={`horizontal-${i}`} x1={i*69} x2={1200-i*69} y1={i*25} y2={i*25} stroke="#aa8b9e" opacity=".48"/>)}
+        <polygon points="0,800 300,800 480,620 410,620" fill="#74d5d4" opacity=".82"/>
+        <polygon points="1200,800 900,800 720,620 790,620" fill="#74d5d4" opacity=".82"/>
+        {[0,1,2,3].map(i=><g key={`ripple-${i}`} stroke="#e6ffff" opacity=".6" fill="none"><path d={`M ${20+i*24} ${780-i*31} Q ${120+i*54} ${766-i*31} ${250+i*37} ${780-i*31}`}/><path d={`M ${1180-i*24} ${780-i*31} Q ${1080-i*54} ${766-i*31} ${950-i*37} ${780-i*31}`}/></g>)}
+      </g>}
+      {door.atmosphere === "blue-garden" && <g aria-hidden="true">
+        <polygon points="0,740 410,607 410,620 0,800" fill="#3c8e75"/>
+        <polygon points="1200,740 790,607 790,620 1200,800" fill="#3c8e75"/>
+        {[0,1,2,3,4].map(i=><g key={`foliage-${i}`} fill={i%2===0?"#a4e8d0":"#5ba89f"}><ellipse cx={40+i*83} cy={741-i*25} rx={18-i*2} ry={38-i*5}/><ellipse cx={1160-i*83} cy={741-i*25} rx={18-i*2} ry={38-i*5}/></g>)}
+        <rect x="367" y="201" width="36" height="320" rx="2" fill="#a9f8ff" opacity=".8"/>
+        <rect x="797" y="201" width="36" height="320" rx="2" fill="#a9f8ff" opacity=".8"/>
+      </g>}
       {/* The architectural vanishing point is empty; paintings occupy the side bays. */}
       <ellipse cx="600" cy="385" rx="190" ry="235" fill="url(#fc-halo)" opacity="0.5" />
       {works.slice(0,4).map((work,i) => {

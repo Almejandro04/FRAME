@@ -17,6 +17,7 @@ import { BrandMark } from "@/components/site/BrandMark";
 import { normalizeHeading, HUB_SLOTS, headingInfo, type DoorSlot, type Heading } from "@/data/hubSpace";
 import {
   buildHubDoors,
+  dailyDiscoverySeed,
   getThemeWorks,
   nextDiscoverySeed,
   normalizeText,
@@ -106,15 +107,7 @@ type GlState = "ok" | "failed" | "static";
 
 const CARDS: readonly number[] = [0, 1, 2, 3];
 
-function randomSeed(): number {
-  try {
-    const values = new Uint32Array(1);
-    window.crypto.getRandomValues(values);
-    return values[0] >>> 0;
-  } catch {
-    return (Date.now() ^ Math.floor(Math.random() * 0xffffffff)) >>> 0;
-  }
-}
+
 
 /** Etiqueta breve de una puerta en el atrio (para brújula y panel). */
 function doorLabelFor(door: HubDoor): string {
@@ -148,6 +141,7 @@ export function HubShell() {
   const lastWheel = useRef(0);
   const [activeSlot, setActiveSlot] = useState<DoorSlot | null>(null);
   const [discoverySeed, setDiscoverySeed] = useState(0);
+  const [pinnedSeed, setPinnedSeed] = useState(false);
   const [searchDraft, setSearchDraft] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
   const [announcement, setAnnouncement] = useState("");
@@ -190,7 +184,9 @@ export function HubShell() {
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const seedParam = params.get("semilla");
-    const parsedSeed = seedParam !== null && /^\d+$/.test(seedParam) ? Number(seedParam) >>> 0 : randomSeed();
+    const pinned = seedParam !== null && /^\d+$/.test(seedParam) && Number.isSafeInteger(Number(seedParam)) && Number(seedParam) <= 0xffffffff;
+    const parsedSeed = pinned ? Number(seedParam) >>> 0 : dailyDiscoverySeed(new Date());
+    setPinnedSeed(pinned);
     const query = (params.get("q") ?? "").slice(0, 80);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const preferStatic = params.get("vista") === "estatica";
@@ -226,11 +222,24 @@ export function HubShell() {
   useEffect(() => {
     if (!booted) return;
     const url = new URL(window.location.href);
-    url.searchParams.set("semilla", String(discoverySeed));
+    if (pinnedSeed) url.searchParams.set("semilla", String(discoverySeed));
+    else url.searchParams.delete("semilla");
     if (appliedQuery) url.searchParams.set("q", appliedQuery);
     else url.searchParams.delete("q");
     window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
-  }, [appliedQuery, booted, discoverySeed]);
+  }, [appliedQuery, booted, discoverySeed, pinnedSeed]);
+
+  // Change the discovery pair at the next local day, never while a visitor is inside a corridor.
+  useEffect(() => {
+    if (!booted || pinnedSeed || (phase !== "intro" && phase !== "room")) return;
+    const refresh = () => {
+      if (phaseRef.current === "intro" || phaseRef.current === "room") setDiscoverySeed(dailyDiscoverySeed(new Date()));
+    };
+    refresh();
+    const interval = window.setInterval(refresh, 60_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => { window.clearInterval(interval); document.removeEventListener("visibilitychange", refresh); };
+  }, [booted, pinnedSeed, phase]);
 
   /* ----- Acciones ----- */
 
@@ -755,8 +764,7 @@ export function HubShell() {
               <div className={styles.demoBox}>
                 <p className={styles.demoTag}>Demostración local</p>
                 <p className={styles.demoText}>
-                  Es la muestra Terracota / 001 funcionando como ejemplo. No hay cuentas, inicio de
-                  sesión ni guardado de cambios.
+                  Una muestra del espacio blanco adaptable a los colores del arte. No hay cuentas, inicio de sesión ni guardado de cambios.
                 </p>
                 <div className={styles.demoLinks}>
                   <Link href="/studio" className={styles.primaryLink}>
@@ -874,14 +882,14 @@ export function HubShell() {
             <button type="button" className={styles.stationBtn} onClick={() => stepStation(1)} disabled={station >= activeWorks.length} aria-label="Siguiente obra">{station === 0 ? "Primera obra" : "Siguiente"} →</button>
           </nav>}
           <footer className={styles.panelFoot}>
-            {activeDoor.slot === 1 || activeDoor.slot === 2 ? (
+            {(activeDoor.slot === 1 || activeDoor.slot === 2) && pinnedSeed ? (
               <button type="button" className={styles.shuffleInline} onClick={reshuffle}>
                 <ShuffleIcon />
                 Barajar descubrimiento
               </button>
             ) : (
               <span className={styles.footNote}>
-                {activeDoor.slot === 0 ? "Terracota / 001 · muestra local" : "Catálogo local · 4 obras verificadas"}
+                {activeDoor.slot === 0 ? "Galería blanca · muestra local" : activeDoor.slot === 3 ? "Catálogo local · 4 obras verificadas" : "Selección de hoy · cambia mañana"}
               </span>
             )}
             <button type="button" className={styles.backBtn} onClick={returnToRoom}>
@@ -900,10 +908,10 @@ export function HubShell() {
               <span className={styles.dockKicker}>Mirando al {facingCardinal}</span>
               <strong className={styles.dockDoor}>{facingDoorName(facingDoor)}</strong>
             </p>
-            <button type="button" className={styles.shuffleBtn} onClick={reshuffle}>
+            {pinnedSeed ? <button type="button" className={styles.shuffleBtn} onClick={reshuffle}>
               <ShuffleIcon />
-              Barajar temas
-            </button>
+              Barajar · vista de prueba
+            </button> : <span className={styles.dockKicker}>Selección de hoy</span>}
           </div>
 
           {heading === 3 ? (

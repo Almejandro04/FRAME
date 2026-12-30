@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
-import { useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
-import { HUB_SLOTS, type DoorSlot, type Heading } from "@/data/hubSpace";
+import { HUB_SLOTS, headingDirection, type DoorSlot, type Heading } from "@/data/hubSpace";
 import type { HubPhase } from "@/data/hubState";
 import type { HubDoor } from "@/data/hubThemes";
 import { Corridor } from "./Corridor";
@@ -55,13 +55,27 @@ export function HubScene({
     return target;
   }, []);
 
+  const hemiRef=useRef<THREE.HemisphereLight>(null);
+  const fogColors = useMemo(() => ({neutral: new THREE.Color("#e7dccb"), destination: new THREE.Color(), sky:new THREE.Color("#f7f0e2"), ground:new THREE.Color("#a08d72"), targetSky:new THREE.Color(), targetGround:new THREE.Color()}), []);
+  useFrame(({scene,camera})=>{
+    const fog=scene.fog;if(!(fog instanceof THREE.FogExp2))return;
+    const dir=headingDirection(heading),along=camera.position.x*dir[0]+camera.position.z*dir[2];
+    const t=Math.max(0,Math.min(1,(along-3.7)/2.6));
+    const theme=doors[heading].theme;
+    fogColors.destination.set(theme.palette.haze);
+    fog.color.copy(fogColors.neutral).lerp(fogColors.destination,t);
+    const hemi=hemiRef.current;
+    if(hemi){hemi.color.copy(fogColors.sky).lerp(fogColors.targetSky.set(theme.palette.hemiSky),t);hemi.groundColor.copy(fogColors.ground).lerp(fogColors.targetGround.set(theme.palette.hemiGround),t);}
+    fog.density=.043+((theme.atmosphere==="blue-garden"?.031:theme.atmosphere==="poolrooms"?.030:.041)-.043)*t;
+  });
+
   return (
     <>
       <color attach="background" args={["#e7dccb"]} />
       <fogExp2 attach="fog" args={["#e7dccb", 0.043]} />
 
       {/* Luz difusa y cálida: cielo del lucernario + sol suave con sombras. */}
-      <hemisphereLight args={["#f7f0e2", "#a08d72", 1.45]} />
+      <hemisphereLight ref={hemiRef} args={["#f7f0e2", "#a08d72", 1.45]} />
       <ambientLight color="#fff4e2" intensity={0.45} />
       <primitive object={sunTarget} />
       <directionalLight

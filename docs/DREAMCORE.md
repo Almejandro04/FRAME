@@ -1,0 +1,28 @@
+# Dirección artística: pasajes que responden al arte
+
+Issue #3. El motor de visita y sus límites espaciales no cambian. Los ambientes son módulos, no una asignación fija de las puertas. Seis referencias visuales privadas se conservaron en el proyecto FRAME de ChatGPT; no se incorporaron los originales a este repositorio público.
+
+## Primera iteración
+
+- **Jardín azul:** paisaje y flores, ventanas cian repetidas, vegetación baja, profundidad azul.
+- **Poolrooms:** relación cromática entre bodegón turquesa y retrato cálido, mosaico pastel, arcos y agua sugerida fuera del recorrido seco. No se atribuyen motivos acuáticos a pinturas sin agua.
+- Los otros cuatro temas de descubrimiento anteriores siguen disponibles como prototipos; su desarrollo dreamcore detallado (Sol dorado, Jardín de sueños, Prisma nocturno y Entre nubes) se reserva para siguientes iteraciones visuales.
+- La búsqueda emplea la temática real de los resultados; no transforma una consulta sin resultados en obras inventadas.
+
+## Selección diaria
+
+El día se calcula en el navegador después del montaje. Tres parejas de temas disjuntas se eligen de forma pseudoaleatoria por fecha: los días ancla sortean un tema y los intermedios excluyen ambas parejas vecinas, garantizando que dos días consecutivos no repitan. La distribución a Este/Sur también depende de la fecha. Con cuatro obras locales no se fuerza variedad inventada. Los cambios se congelan durante una visita y se revalidan en el Atrio. Una URL explícita `?semilla=N` es una vista de prueba reproducible, no modifica la selección normal.
+
+## Galería personal
+
+La estructura base es blanca. Los cuatro colores de muestra se extraen de los JPG locales, con muestreo 32 × 32, cuantización RGB y exclusión de píxeles neutros y extremos. La combinación ordenada de obras e identidad de galería genera una paleta de acentos y un motivo deterministas. La pared permanece blanca para no competir con los cuadros. Una colección vacía conserva blanco neutral. No se afirma ausencia matemática de colisiones de color y todavía no se ofrece edición ni persistencia. El constructor de tema está preparado para el estudio de #5; la ampliación del catálogo y sus colores se hará en #4.
+
+## Restricciones
+
+No añadir dependencias. No descargar imágenes de referencia ni obras adicionales; conservar derechos y proporciones. Mantener espacios de cámara libres, límites de estación, fallback y movimiento reducido. Preferir texturas procedurales y geometría instanciada a reflejos en tiempo real. La validación remota del motor sigue pendiente de GitHub Actions.
+## Evidencia de la iteración (30-12-2026)
+
+- 36 casos de encuadre Terracota + 658 casos del Atrio (694 en total), incluyendo 120 jornadas consecutivas, orden e identidad de galería. Compilación de producción y TypeScript correctos.
+- Prueba del build en Chrome/WebGL: dos puertas diarias, Poolrooms con navegación a Cézanne, retorno al Atrio, Jardín azul y obra en viewport 390 × 844, galería personal blanca y recarga con la misma pareja. Sin errores de consola observados durante esas pruebas.
+- Las ventanas, sus marcos, vigas y la vegetación se construyen como geometría instanciada; agua visual con textura de caústicas, no simulación o reflejo fotométrico en tiempo real. El recorrido de cámara no fue modificado. No se midió FPS sostenido en teléfono físico.
+- Contraste de diseño Gemini y revisión de código Codex: se verificó congelación de fecha durante la visita, selección estable, límites de crujías y optimización de geometría. La última revisión de fuente no detectó nuevos bloqueos. Se requiere aprobación visual del usuario antes de integración.

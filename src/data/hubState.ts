@@ -78,6 +78,7 @@ export interface FallbackDoor {
   readonly themeName: string;
   readonly themeId: string;
   readonly motif: HubTheme["motif"];
+  readonly atmosphere: HubTheme["atmosphere"];
   readonly palette: HubTheme["palette"];
   readonly works: readonly Artwork[];
 }
@@ -114,6 +115,7 @@ function toFallbackDoor(door: HubDoor): FallbackDoor {
     themeName: door.theme.name,
     themeId: door.theme.id,
     motif: door.theme.motif,
+    atmosphere: door.theme.atmosphere,
     palette: door.theme.palette,
     works: getThemeWorks(door.theme),
   };
