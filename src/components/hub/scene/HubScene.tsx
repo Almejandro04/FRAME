@@ -67,7 +67,7 @@ export function HubScene({
     if (scene.background instanceof THREE.Color) scene.background.copy(fog.color);
     const hemi=hemiRef.current;
     if(hemi){hemi.color.copy(fogColors.sky).lerp(fogColors.targetSky.set(theme.palette.hemiSky),t);hemi.groundColor.copy(fogColors.ground).lerp(fogColors.targetGround.set(theme.palette.hemiGround),t);}
-    fog.density=.043+((theme.atmosphere==="blue-garden"?.031:theme.atmosphere==="poolrooms"?.030:.041)-.043)*t;
+    fog.density=.043+((theme.atmosphere==="blue-garden"?.031:theme.atmosphere==="poolrooms"?.030:theme.atmosphere?.startsWith("prism")?.026:theme.atmosphere?.endsWith("field")?.029:theme.atmosphere==="cloud-room"?.028:.041)-.043)*t;
   });
 
   return (

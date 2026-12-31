@@ -1687,3 +1687,16 @@
 [data-reduced-motion="true"] .corridorReveal { animation: none; }
 
 .dockSearchBtn:disabled { opacity: .55; cursor: not-allowed; }
+
+/* The preview controls are separate from today's rotating exhibition. */
+.demoPicker { display:flex; align-items:center; gap:.65rem; margin:.35rem 0 .6rem; }
+.demoToggle, .demoPicker select { font:inherit; font-size:.82rem; min-height:40px; padding:.45rem .7rem; border:1px solid #b9a98e; border-radius:4px; background:#f4ecdd; color:#3d352b; }
+.demoToggle { cursor:pointer; white-space:nowrap; }
+.demoToggle[aria-pressed="true"] { background:#304a56;color:#fff;border-color:#304a56; }
+.demoPicker select { flex:1;max-width:100%;min-width:0;cursor:pointer; }
+.demoToggle:focus-visible,.demoPicker select:focus-visible { outline:2px solid #216c91; outline-offset:3px; }
+
+.demoVisit{min-height:40px;padding:.42rem .7rem;background:#304a56;color:#fff;border:1px solid #304a56;border-radius:4px;font:inherit;font-size:.82rem;cursor:pointer;}
+.demoVisit:disabled{opacity:.48;cursor:default;}
+.demoVisit:focus-visible{outline:2px solid #216c91;outline-offset:3px;}
+@media(max-width:390px){.demoPicker{flex-wrap:wrap;gap:.35rem;}.demoPicker select{flex-basis:48%;}.demoVisit{flex:1;}}

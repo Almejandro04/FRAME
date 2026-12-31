@@ -52,6 +52,8 @@ export interface HubPalette {
 
 export type HubThemeKind = "demo" | "discovery" | "search";
 
+export type DreamcoreAtmosphere = "poolrooms" | "blue-garden" | "golden-field" | "violet-field" | "prism-night" | "cloud-room";
+
 export interface HubTheme {
   readonly id: string;
   readonly kind: HubThemeKind;
@@ -59,7 +61,7 @@ export interface HubTheme {
   readonly kicker: string;
   readonly description: string;
   readonly motif: HubMotif;
-  readonly atmosphere?: "poolrooms" | "blue-garden";
+  readonly atmosphere?: DreamcoreAtmosphere;
   readonly palette: HubPalette;
   /** Identificadores de obras de `WORKS`, siempre únicos. */
   readonly workIds: readonly number[];
@@ -256,6 +258,25 @@ const ROSE_PALETTE: HubPalette = {
   uiInk: "#30171d",
 };
 
+const LAVENDER_FIELD_PALETTE: HubPalette = {
+  ...DUSK_PALETTE, haze:"#484574", wall:"#514a88", wallAccent:"#4a467a", trim:"#9e8cd3",
+  floor:"#6c648f", ceiling:"#484271", frame:"#eae4f4", frameGold:"#a7a4d6",
+  glow:"#f4edff", light:"#b4a3f7", hemiSky:"#dfd4ff", hemiGround:"#53487f",
+  horizon:["#d6c3ff","#8c76c7","#3e396b"], leaf:"#806bb7", ui:"#7054a0",
+};
+const PRISM_PALETTE: HubPalette = {
+  ...AZURE_PALETTE, haze:"#333e64", wall:"#526184", wallAccent:"#313f61", trim:"#bcc9e7",
+  floor:"#7582a4", ceiling:"#343b59", frame:"#e6e6f5", frameGold:"#bfcde3",
+  glow:"#dcf9ff", light:"#c0cafa", hemiSky:"#d1e8ff", hemiGround:"#4c4772",
+  horizon:["#e1a9dc","#9ae7e9","#314064"], ui:"#514e93",
+};
+const CLOUD_PALETTE: HubPalette = {
+  ...ROSE_PALETTE, haze:"#c8d7ee", wall:"#e6b3cb", wallAccent:"#d0a0ba", trim:"#f6e5eb",
+  floor:"#dce7f7", ceiling:"#a0c4e6", frame:"#f7e8ec", frameGold:"#c8a8c4",
+  glow:"#fff5fd", light:"#e0eeff", hemiSky:"#f5f4ff", hemiGround:"#b1c3e3",
+  horizon:["#88bde7","#cde9ff","#e2e8f8"], ui:"#a25b89",
+};
+
 const MIST_PALETTE: HubPalette = {
   haze: "#cfdbe4",
   wall: "#a9bccb",
@@ -316,42 +337,46 @@ export const DISCOVERY_THEMES: readonly HubTheme[] = [
   {
     id: "mesa-verano",
     kind: "discovery",
-    name: "Mesa de verano",
+    name: "Sol dorado",
     kicker: "Descubrimiento · Ámbar y trigo",
-    description: "El campo entra en casa: espigas, manzanas y una luz larga de sobremesa.",
-    motif: "medallones",
+    description: "Una columnata de piedra cálida rodeada por espigas, luz ámbar y un horizonte de campo.",
+    motif: "arcos",
+    atmosphere: "golden-field",
     palette: AMBER_PALETTE,
     workIds: [436535, 435882],
   },
   {
     id: "rio-porcelana",
     kind: "discovery",
-    name: "Río de porcelana",
-    kicker: "Descubrimiento · Azul brumoso",
+    name: "Prisma nocturno",
+    kicker: "Descubrimiento · Luz cromática",
     description:
-      "Flores y retrato en una sala de porcelana fría, como un reflejo sereno junto al agua.",
-    motif: "ondas",
-    palette: AZURE_PALETTE,
+      "Una galería nocturna de porcelana nacarada, luz prismática y cielo de estrellas. La asociación de las obras es cromática.",
+    motif: "arcos",
+    atmosphere: "prism-night",
+    palette: PRISM_PALETTE,
     workIds: [436525, 436529],
   },
   {
     id: "viento-sur",
     kind: "discovery",
-    name: "Viento del sur",
-    kicker: "Descubrimiento · Oro y salvia",
-    description: "Un ciprés, un rostro y el aire detenido de un mediodía de septiembre.",
-    motif: "velas",
-    palette: SAFFRON_PALETTE,
+    name: "Jardín de sueños",
+    kicker: "Descubrimiento · Lavanda y cielo nocturno",
+    description: "Una pradera violeta y portales de luz que se repiten entre flores silvestres.",
+    motif: "ojivas",
+    atmosphere: "violet-field",
+    palette: LAVENDER_FIELD_PALETTE,
     workIds: [436535, 436529],
   },
   {
     id: "naturalezas",
     kind: "discovery",
-    name: "Naturalezas",
-    kicker: "Descubrimiento · Rosa y estaño",
-    description: "Ramos y frutas sobre mesas de piedra: la vida breve convertida en materia.",
-    motif: "nichos",
-    palette: ROSE_PALETTE,
+    name: "Entre nubes",
+    kicker: "Descubrimiento · Cielo y rosa pastel",
+    description: "Una sala de espera rosada suspendida entre nubes, con ventanales azules y asientos que se pierden en la distancia.",
+    motif: "celosia",
+    atmosphere: "cloud-room",
+    palette: CLOUD_PALETTE,
     workIds: [436525, 435882],
   },
 ] as const;
@@ -463,6 +488,13 @@ export function selectDiscoveryPair(seed: number): DiscoveryPair {
     east: themeById(swap ? secondId : firstId),
     south: themeById(swap ? firstId : secondId),
   };
+}
+
+/** Demo chooses the matching containing the requested theme and puts it at East. */
+export function demoSeedForTheme(id: string): number | null {
+  if (!DISCOVERY_THEMES.some(theme=>theme.id===id)) return null;
+  for(let seed=0;seed<256;seed++) if(selectDiscoveryPair(seed).east.id===id)return seed;
+  throw new Error("No se encontró el pasaje de demostración");
 }
 
 /** Local calendar day, independent of UTC offset and intra-day time. */

@@ -484,7 +484,7 @@ export function Corridor({
       <DistantDisplays works={works} materials={materials} />
 
       {/* Nervaduras rítmicas: geometría propia por motivo. */}
-      {theme.atmosphere !== "blue-garden" && S.corridor.ribOffsets.map((offset) => (
+      {!["blue-garden","golden-field","violet-field","cloud-room","prism-night"].includes(theme.atmosphere ?? "") && S.corridor.ribOffsets.map((offset) => (
         <Rib
           key={`${theme.motif}-${offset}`}
           distance={START + offset}
@@ -494,7 +494,7 @@ export function Corridor({
         />
       ))}
 
-      {theme.atmosphere !== "blue-garden" && <TailRibs materials={materials} geometries={ribGeometries} motif={theme.motif} />}
+      {!["blue-garden","golden-field","violet-field","cloud-room","prism-night"].includes(theme.atmosphere ?? "") && <TailRibs materials={materials} geometries={ribGeometries} motif={theme.motif} />}
       <DreamcoreLayers theme={theme} materials={materials} />
 
       {/* Luz principal del pasaje. */}

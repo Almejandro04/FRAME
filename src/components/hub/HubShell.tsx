@@ -17,6 +17,8 @@ import { BrandMark } from "@/components/site/BrandMark";
 import { normalizeHeading, HUB_SLOTS, headingInfo, type DoorSlot, type Heading } from "@/data/hubSpace";
 import {
   buildHubDoors,
+  demoSeedForTheme,
+  DISCOVERY_THEMES,
   dailyDiscoverySeed,
   getThemeWorks,
   nextDiscoverySeed,
@@ -142,6 +144,8 @@ export function HubShell() {
   const [activeSlot, setActiveSlot] = useState<DoorSlot | null>(null);
   const [discoverySeed, setDiscoverySeed] = useState(0);
   const [pinnedSeed, setPinnedSeed] = useState(false);
+  const [demoMode, setDemoMode] = useState(false);
+  const [demoChoice, setDemoChoice] = useState("");
   const [searchDraft, setSearchDraft] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
   const [announcement, setAnnouncement] = useState("");
@@ -186,7 +190,9 @@ export function HubShell() {
     const seedParam = params.get("semilla");
     const pinned = seedParam !== null && /^\d+$/.test(seedParam) && Number.isSafeInteger(Number(seedParam)) && Number(seedParam) <= 0xffffffff;
     const parsedSeed = pinned ? Number(seedParam) >>> 0 : dailyDiscoverySeed(new Date());
-    setPinnedSeed(pinned);
+    const demo = params.get("demo") === "1";
+    setDemoMode(demo);
+    setPinnedSeed(pinned || demo);
     const query = (params.get("q") ?? "").slice(0, 80);
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const preferStatic = params.get("vista") === "estatica";
@@ -222,12 +228,13 @@ export function HubShell() {
   useEffect(() => {
     if (!booted) return;
     const url = new URL(window.location.href);
+    if(demoMode) url.searchParams.set("demo","1"); else url.searchParams.delete("demo");
     if (pinnedSeed) url.searchParams.set("semilla", String(discoverySeed));
     else url.searchParams.delete("semilla");
     if (appliedQuery) url.searchParams.set("q", appliedQuery);
     else url.searchParams.delete("q");
     window.history.replaceState(null, "", `${url.pathname}${url.search}${url.hash}`);
-  }, [appliedQuery, booted, discoverySeed, pinnedSeed]);
+  }, [appliedQuery, booted, discoverySeed, pinnedSeed, demoMode]);
 
   // Change the discovery pair at the next local day, never while a visitor is inside a corridor.
   useEffect(() => {
@@ -314,6 +321,20 @@ export function HubShell() {
     [applySearch, commitHeading, commitPhase, resetStation, searchDraft],
   );
 
+  const chooseDemoTheme = useCallback((id:string) => {
+    if(phaseRef.current!=="room" || rotatingRef.current) return;
+    const seed=demoSeedForTheme(id);
+    if(seed===null)return;
+    setDiscoverySeed(seed);
+    setDemoMode(true);
+    setPinnedSeed(true);
+    enterSlot(1);
+  },[enterSlot]);
+  const toggleDemoMode=useCallback(()=>{
+    if(phaseRef.current!=="room" || rotatingRef.current)return;
+    if(demoMode){setDemoMode(false);setDemoChoice("");setPinnedSeed(false);setDiscoverySeed(dailyDiscoverySeed(new Date()));}
+    else {setDemoMode(true);setPinnedSeed(true);}
+  },[demoMode]);
   const enterFacing = useCallback(() => {
     enterSlot(headingRef.current);
   }, [enterSlot]);
@@ -914,6 +935,16 @@ export function HubShell() {
             </button> : <span className={styles.dockKicker}>Selección de hoy</span>}
           </div>
 
+          <div className={styles.demoPicker} data-hub-ui>
+            <button type="button" className={styles.demoToggle} aria-pressed={demoMode} onClick={toggleDemoMode} disabled={rotating}>{demoMode ? "Salir de demo" : "Modo demo"}</button>
+            {demoMode && <>
+              <select aria-label="Seleccionar pasaje de demostración" value={demoChoice} onChange={event=>setDemoChoice(event.target.value)} disabled={rotating}>
+                <option value="" disabled>Elegir un ambiente…</option>
+                {DISCOVERY_THEMES.map(theme=><option key={theme.id} value={theme.id}>{theme.name}</option>)}
+              </select>
+              <button type="button" className={styles.demoVisit} disabled={!demoChoice||rotating} onClick={()=>chooseDemoTheme(demoChoice)}>Visitar</button>
+            </>}
+          </div>
           {heading === 3 ? (
             <form className={styles.dockSearch} role="search" onSubmit={submitDockSearch}>
               <label htmlFor="hub-search-dock" className="sr-only">

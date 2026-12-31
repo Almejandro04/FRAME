@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo } from "react";
 import * as THREE from "three";
-import type { HubPalette, HubTheme } from "@/data/hubThemes";
+import type { HubPalette, HubTheme, DreamcoreAtmosphere } from "@/data/hubThemes";
 import { ceramicTexture } from "./DreamcoreLayers";
 import {
   createGlowTexture,
@@ -208,7 +208,7 @@ export function useHubRoomMaterials(): HubRoomMaterials {
 /* Materiales de pasaje (por tema)                                             */
 /* -------------------------------------------------------------------------- */
 
-export type DreamcoreAtmosphere = "poolrooms" | "blue-garden";
+export type { DreamcoreAtmosphere } from "@/data/hubThemes";
 
 export interface HubCorridorMaterials {
   wall: THREE.MeshStandardMaterial;
@@ -225,19 +225,18 @@ export interface HubCorridorMaterials {
   dispose: () => void;
 }
 
-type ThemeAtmosphereCarrier = HubTheme & { readonly atmosphere?: string | null };
+
 
 /** Lee el campo opcional `theme.atmosphere` sin acoplarse al tipo de hubThemes. */
 export function getThemeAtmosphere(theme: HubTheme): DreamcoreAtmosphere | null {
-  const value = (theme as ThemeAtmosphereCarrier).atmosphere;
-  return value === "poolrooms" || value === "blue-garden" ? value : null;
+  return theme.atmosphere ?? null;
 }
 
 export function createCorridorMaterials(palette: HubPalette, seed: number, atmosphere: DreamcoreAtmosphere | null = null): HubCorridorMaterials {
-  const wallMap = atmosphere === "poolrooms" ? ceramicTexture(palette.wall, "#ab8c9e", [140,9]) : createPlasterTexture({ base: palette.wall, seed: seed + 1, repeat: [5.8, 2.2], variation: 4, blotch: 9 });
+  const wallMap = atmosphere === "poolrooms" || atmosphere === "prism-night" ? ceramicTexture(palette.wall, atmosphere==="poolrooms"?"#ab8c9e":"#7f8eac", [140,9]) : createPlasterTexture({ base: palette.wall, seed: seed + 1, repeat: [5.8, 2.2], variation: 4, blotch: 9 });
   const dadoMap = createStoneTexture({ base: palette.wallAccent, seed: seed + 2, repeat: [4, 1], variation: 5, veinCount: 12, size: 256 });
   const trimMap = createStoneTexture({ base: palette.trim, seed: seed + 3, repeat: [0.6, 0.6], variation: 3, veinCount: 6, size: 256 });
-  const floorMap = atmosphere === "poolrooms" ? ceramicTexture(palette.floor,"#5a9ea9",[5,131]) : createStoneTexture({ base: palette.floor, seed: seed + 4, repeat: [2.2, 22], variation: 4, tiles: 2, veinCount: 20, size: 512 });
+  const floorMap = atmosphere === "poolrooms" || atmosphere === "prism-night" ? ceramicTexture(palette.floor,atmosphere==="poolrooms"?"#5a9ea9":"#a3b0c5",[5,131]) : createStoneTexture({ base: palette.floor, seed: seed + 4, repeat: [2.2, 22], variation: 4, tiles: 2, veinCount: 20, size: 512 });
   const ceilingMap = createPlasterTexture({ base: palette.ceiling, seed: seed + 5, repeat: [2, 19], variation: 3, blotch: 7 });
   const vistaMap = createHorizonTexture(palette.horizon);
   const glowMap = createGlowTexture("255, 255, 255", [
@@ -256,7 +255,7 @@ export function createCorridorMaterials(palette: HubPalette, seed: number, atmos
     frameGold: new THREE.MeshStandardMaterial({ color: palette.frameGold, roughness: 0.36, metalness: atmosphere ? .08 : .55 }),
     strip: new THREE.MeshBasicMaterial({ color: palette.glow, toneMapped: false, fog: false }),
     vista: new THREE.MeshBasicMaterial({ map: vistaMap, toneMapped: false, fog: false }),
-    runner: new THREE.MeshStandardMaterial({ color: atmosphere === "poolrooms" ? "#dce6e1" : atmosphere === "blue-garden" ? "#617f83" : palette.wallAccent, roughness: 0.7, metalness: 0.05 }),
+    runner: new THREE.MeshStandardMaterial({ color: atmosphere === "poolrooms" ? "#dce6e1" : atmosphere === "blue-garden" ? "#617f83" : atmosphere==="cloud-room"?"#dce5f3":atmosphere==="golden-field"?"#ded4ad":atmosphere==="violet-field"?"#8a81a8":palette.wallAccent, roughness: 0.7, metalness: 0.05 }),
     accentGlow: new THREE.MeshBasicMaterial({
       map: glowMap,
       color: palette.glow,

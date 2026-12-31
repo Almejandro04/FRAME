@@ -289,6 +289,32 @@ function CorridorSvg({ door, works }: { readonly door: FallbackDoor; readonly wo
         <rect x="367" y="201" width="36" height="320" rx="2" fill="#a9f8ff" opacity=".8"/>
         <rect x="797" y="201" width="36" height="320" rx="2" fill="#a9f8ff" opacity=".8"/>
       </g>}
+      {(door.atmosphere==="golden-field"||door.atmosphere==="violet-field") && <g aria-hidden="true">
+        <polygon points="0,800 320,800 480,620 410,620" fill={door.atmosphere==="violet-field"?"#675692":"#b2a45e"}/>
+        <polygon points="1200,800 880,800 720,620 790,620" fill={door.atmosphere==="violet-field"?"#675692":"#b2a45e"}/>
+        {[0,1,2,3,4,5,6].map(i=><g key={i} opacity={1-i*.1}>
+          <path d={`M ${50+i*50} ${565-i*12} v ${-260+i*25} q 25 -50 50 0 v ${260-i*25}z`} fill={p.glow} stroke={p.trim} strokeWidth="6"/>
+          <path d={`M ${1150-i*50} ${565-i*12} v ${-260+i*25} q -25 -50 -50 0 v ${260-i*25}z`} fill={p.glow} stroke={p.trim} strokeWidth="6"/>
+          <g fill={door.atmosphere==="violet-field"?"#e7ccff":"#fff0b1"}>
+            <ellipse cx={28+i*52} cy={755-i*18} rx={10-i} ry={19-i*2}/><ellipse cx={1172-i*52} cy={755-i*18} rx={10-i} ry={19-i*2}/>
+          </g>
+        </g>)}
+      </g>}
+      {door.atmosphere==="prism-night" && <g aria-hidden="true">
+        {["#9ce5f0","#ceadf0","#f4b4d1","#aec2f6","#a2dfce"].map((color,i)=><g key={i} opacity={.95-i*.13}>
+          <path d={`M 600 ${78+i*55} l ${22-i*3} 28 -${22-i*3} 28 -${22-i*3} -28 z`} fill={color}/>
+          <path d={`M ${80+i*51} ${180+i*9} v ${390-i*38} M ${1120-i*51} ${180+i*9} v ${390-i*38}`} stroke={color} strokeWidth={4-i*.5}/>
+        </g>)}
+        {Array.from({length:30},(_,i)=><circle key={i} cx={((i*167)%1100)+50} cy={26+(i*23)%100} r="1.5" fill="#ecf8ff" opacity=".72"/>)}
+      </g>}
+      {door.atmosphere==="cloud-room" && <g aria-hidden="true">
+        {[0,1,2,3].map(i=><line key={i} x1={240+i*240} y1="0" x2={520+i*53} y2="150" stroke="#d7e6f7" strokeWidth="3"/>)}
+        {Array.from({length:18},(_,i)=><ellipse key={i} cx={40+i*33} cy={765-(i%4)*19} rx={50-i*1.7} ry={17+i%5} fill="#f1f5fb" opacity=".78"/>)}
+        {Array.from({length:18},(_,i)=><ellipse key={i} cx={1160-i*33} cy={765-(i%4)*19} rx={50-i*1.7} ry={17+i%5} fill="#f1f5fb" opacity=".78"/>)}
+        {[0,1,2,3,4].map(i=><g key={i} fill={i%2===0?"#e6b1ca":"#f0d4e0"} stroke="#b8a1b7" strokeWidth="2">
+          <rect x={18+i*65} y={660-i*20} width={68-i*9} height={23-i*2} rx="6"/><rect x={1114-i*56} y={660-i*20} width={68-i*9} height={23-i*2} rx="6"/>
+        </g>)}
+      </g>}
       {/* The architectural vanishing point is empty; paintings occupy the side bays. */}
       <ellipse cx="600" cy="385" rx="190" ry="235" fill="url(#fc-halo)" opacity="0.5" />
       {works.length>0 && <g aria-hidden="true">

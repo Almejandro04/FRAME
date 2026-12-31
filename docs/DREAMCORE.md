@@ -29,3 +29,10 @@ No añadir dependencias. No descargar imágenes de referencia ni obras adicional
 
 ### Profundidad visual
 Pasajes de 143.2 m, sin portal luminoso terminal; niebla y fondo continuos, ritmo de nervaduras y ventanas prolongado. Los marcos remotos son escenografía con texturas de la propia colección, sin añadir obras, estaciones visitables ni créditos inventados. La numeración y navegación conservan las obras reales.
+
+### Biblioteca de seis ambientes y modo demo
+- Poolrooms y Jardín azul conservan la versión aprobada. Sol dorado: columnas, pradera cálida y luz ámbar. Jardín de sueños: portales repetidos, flores y follaje violeta. Prisma nocturno: porcelana azul, cristales prismáticos, estrellas. Entre nubes: techo reticulado, cielo, bancos pastel y nubes simuladas mediante geometría y texturas originales.
+- Modo demo desde el atrio (o URL ?demo=1). El selector permite escoger un ambiente y confirmar con Visitar para abrirlo por la puerta este. Salir de demo devuelve la selección del día. Las obras y sus metadatos se mantienen en el catálogo local; no se afirma que todas representen literalmente el tema.
+- Sin descarga de las referencias ni librerías nuevas; geometría instanciada para reducir llamadas de dibujo. Mantener versión estática de cada tema y animación reducida.
+
+- QA: 36 casos de cámara + 658 del atrio + 5 tamaños de catálogo y 7 casos de selector; TypeScript y build. Visita WebGL de los seis ambientes, marco de Sol dorado, selector móvil 390x844, retorno a selección diaria (primera iteración) y consola sin errores observados. Revisión independiente de fuente Codex: corregidos control explícito Visitar y disposición de instancias GPU; sin bloqueos finales. Pendiente aprobación visual y prueba en móvil físico.

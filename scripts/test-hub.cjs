@@ -136,3 +136,15 @@ for(let n=0;n<=4;n++){
  assert.equal(B.clampStation(999,n),n);
 }
 console.log("Distant display checks passed (5 catalog sizes).");
+
+const atmospheres=new Set(T.DISCOVERY_THEMES.map(t=>t.atmosphere));
+assert.equal(atmospheres.size,6);
+for(const theme of T.DISCOVERY_THEMES){
+ const seed=T.demoSeedForTheme(theme.id);
+ assert.ok(Number.isInteger(seed));
+ assert.equal(T.selectDiscoveryPair(seed).east.id,theme.id);
+ assert.equal(T.buildHubDoors(seed)[1].theme.id,theme.id);
+ assert.equal(T.selectDiscoveryPair(seed).east.workIds.filter(id=>T.selectDiscoveryPair(seed).south.workIds.includes(id)).length,0);
+}
+assert.equal(T.demoSeedForTheme("unknown"),null);
+console.log("6 demo selectors verified, plus invalid ID.");
