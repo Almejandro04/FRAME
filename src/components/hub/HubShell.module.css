@@ -274,9 +274,7 @@
 .intro {
   position: absolute;
   bottom: clamp(1.5rem, 7vh, 4.2rem);
-  left: 50%;
-  transform: translateX(-50%);
-  text-align: center;
+  left: var(--page-x);
   z-index: 5;
   width: min(31rem, calc(100% - 2 * var(--page-x)));
   padding: clamp(1.2rem, 2.4vw, 1.9rem);
@@ -316,7 +314,7 @@
 
 .introText {
   max-width: 26rem;
-  margin: 0 auto 1.25rem;
+  margin-bottom: 1.25rem;
   color: rgba(255, 243, 231, 0.82);
   font-size: 0.88rem;
   line-height: 1.65;
@@ -1663,6 +1661,5 @@
 .panel .shuffleInline { text-decoration-color:var(--hub-ink-muted); }
 .topLink { min-height:44px;display:inline-flex;align-items:center; }
 @media (max-width: 900px), (max-aspect-ratio: 23/20) {
-  .intro {left:0.75rem;right:0.75rem;transform:none;width:auto;margin-inline:auto;max-width:31rem;}
   .topbar {padding-block:.35rem;}
 }
