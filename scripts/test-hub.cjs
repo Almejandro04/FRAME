@@ -178,3 +178,24 @@ for(const theme of T.DISCOVERY_THEMES){
  }
 }
 console.log("480 expanded station projections verified for the six curated corridors.");
+
+// The plaque uses the camera's actual projected lower frame edge, on both walls and all themes.
+let labels=0;
+for (const theme of T.DISCOVERY_THEMES) {
+  const works=T.getThemeWorks(theme);
+  for (const viewport of [{width:1920,height:842},{width:1366,height:768},{width:1024,height:768},{width:1024,height:520},{width:390,height:844}]) {
+    for (const heading of [0,1,2,3]) for (const bay of B.layoutBays(works)) {
+      const pose=C.getCorridorPose(heading,works,viewport,undefined,bay.station);
+      const camera=new THREE.PerspectiveCamera(pose.fov,viewport.width/viewport.height,.08,180);
+      camera.position.set(...pose.position);camera.lookAt(...pose.target);camera.filmOffset=pose.filmOffset;camera.updateProjectionMatrix();camera.updateMatrixWorld();
+      const lower=new THREE.Vector3(...S.corridorPoint(heading,bay.distance,bay.side*(B.BAY_PLAN.wallPlane-.12),bay.y-bay.height/2-B.BAY_PLAN.frameBorder)).project(camera);
+      const anchor=C.getStationLabelAnchor(works,viewport,bay.station);
+      assert.ok(near(anchor.x,(lower.x+1)*viewport.width/2,1e-4));
+      assert.ok(near(anchor.y,(1-lower.y)*viewport.height/2,1e-4));
+      if (!C.isCompactViewport(viewport)) assert.ok(anchor.y < viewport.height*.72);
+      labels++;
+    }
+  }
+}
+assert.equal(C.getStationLabelAnchor([], {width:1366,height:768},1),null);
+console.log(`${labels} plaque anchor projections verified.`);

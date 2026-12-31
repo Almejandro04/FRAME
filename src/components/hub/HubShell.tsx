@@ -29,6 +29,8 @@ import {
 } from "@/data/hubThemes";
 import { allowsStationShortcut, beginIntro, completeRise, recoverPhaseAfterContextLoss, resolveRenderMode, type HubPhase } from "@/data/hubState";
 import { clampStation } from "@/data/hubBays";
+import { getStationLabelAnchor } from "@/data/hubCamera";
+import type { Artwork } from "@/data/works";
 import { useMuseumResults } from "@/components/catalog/useMuseumResults";
 import { CATALOG_WORKS } from "@/data/catalog";
 import { hasWebGL } from "@/lib/webgl";
@@ -125,6 +127,18 @@ function facingDoorName(door: HubDoor): string {
   return doorLabelFor(door);
 }
 
+function ArtworkLabel({work, className, atmosphere, style}: {
+  readonly work: Artwork; readonly className: string; readonly atmosphere: string; readonly style?: CSSProperties;
+}) {
+  return <article className={className} data-atmosphere={atmosphere} style={style} aria-label={`Ficha de ${work.title}`} data-hub-ui>
+    <h2 className={styles.labelTitle}>{work.title}</h2>
+    <p className={styles.labelArtist}>{work.artist} <span>· {work.date}</span></p>
+    <p className={styles.labelMeta}>{work.medium} · {work.accessionNumber}</p>
+    <p className={styles.labelMeta}>{work.museum} · CC0</p>
+    <a className={styles.labelLink} href={work.source} target="_blank" rel="noopener noreferrer">Ficha del museo <ArrowUpRight /></a>
+  </article>;
+}
+
 function countLabel(count: number): string {
   return count === 1 ? "1 obra" : `${count} obras`;
 }
@@ -141,6 +155,10 @@ export function HubShell() {
   const [phase, setPhase] = useState<HubPhase>("intro");
   const [heading, setHeading] = useState<Heading>(0);
   const [station, setStation] = useState(0);
+  const [settledStation, setSettledStation] = useState(0);
+  const [mobileListOpen, setMobileListOpen] = useState(false);
+  const [viewport, setViewport] = useState({width: 1366, height: 768});
+  const onStationSettled = useCallback((value: number) => setSettledStation(value), []);
   const stationRef = useRef(0);
   const lastWheel = useRef(0);
   const [activeSlot, setActiveSlot] = useState<DoorSlot | null>(null);
@@ -161,6 +179,17 @@ export function HubShell() {
   const reducedMotionRef = useRef(false);
   const glStateRef = useRef<GlState>("ok");
   const stageRef = useRef<HTMLElement>(null);
+  const listToggleRef = useRef<HTMLButtonElement>(null);
+  const panelScrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || !booted) return;
+    const resize = () => setViewport({width: stage.clientWidth, height: stage.clientHeight});
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [booted]);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const [rotating, setRotating] = useState(false);
   const rotatingRef = useRef(false);
@@ -296,11 +325,19 @@ export function HubShell() {
     const door = doorsRef.current[activeSlotRef.current];
     if (!door) return;
     const next = clampStation(value, getThemeWorks(door.theme).length);
+    if (next !== stationRef.current) {
+      setSettledStation(0);
+      setMobileListOpen(false);
+      if (window.matchMedia("(max-width: 900px), (max-aspect-ratio: 23/20)").matches &&
+          document.activeElement?.closest("[data-work-row]")) {
+        requestAnimationFrame(() => listToggleRef.current?.focus({preventScroll:true}));
+      }
+    }
     stationRef.current = next;
     setStation(next);
   }, []);
   const stepStation = useCallback((delta: number) => selectStation(stationRef.current + delta), [selectStation]);
-  const resetStation = useCallback(() => {stationRef.current = 0; setStation(0);}, []);
+  const resetStation = useCallback(() => {stationRef.current = 0; setStation(0); setSettledStation(0); setMobileListOpen(false);}, []);
 
   const applySearch = useCallback((raw: string) => {
     const clean = raw.slice(0, 80);
@@ -583,6 +620,19 @@ export function HubShell() {
   const activeDoor = activeSlot !== null ? doors[activeSlot] : null;
   const activeTheme = activeDoor?.theme ?? null;
   const activeWorks = useMemo(() => (activeTheme ? getThemeWorks(activeTheme) : []), [activeTheme]);
+  const selectedWork = station > 0 ? activeWorks[station-1] : undefined;
+  const visibleWork = selectedWork && (glState !== "ok" || reducedMotion || station === settledStation) ? selectedWork : undefined;
+  const labelAnchor = getStationLabelAnchor(activeWorks, viewport, station);
+  useEffect(() => {
+    if (station < 1 || phase !== "corridor") return;
+    const panel = panelScrollRef.current;
+    if (panel && !mobileListOpen && window.matchMedia("(max-width: 900px), (max-aspect-ratio: 23/20)").matches) { panel.scrollTop = 0; return; }
+    const row = panel?.querySelector<HTMLElement>('[data-active="true"][data-work-row]');
+    if (!panel || !row || !row.offsetHeight) return;
+    const box = panel.getBoundingClientRect(), item = row.getBoundingClientRect();
+    if (item.top < box.top) panel.scrollTop += item.top - box.top;
+    else if (item.bottom > box.bottom) panel.scrollTop += item.bottom - box.bottom;
+  }, [station, phase, mobileListOpen, settledStation]);
   const accentTheme = phase === "corridor" && activeDoor ? activeDoor.theme : facingDoor.theme;
 
   const gridStyle = {
@@ -648,6 +698,7 @@ export function HubShell() {
               onIntroDone={handleIntroDone}
               onTurnDone={finishTurn}
               onArrive={handleArrive}
+                onStationSettled={onStationSettled}
               onSelectSlot={handleSelectSlot}
               onReady={handleSceneReady}
               onFailure={handleSceneFailure}
@@ -755,10 +806,22 @@ export function HubShell() {
         </div>
       ) : null}
 
+      {inCorridor && visibleWork && activeTheme && labelAnchor ? (
+        <ArtworkLabel key={visibleWork.id} work={visibleWork} atmosphere={activeTheme.atmosphere ?? "neutral"}
+          className={`${styles.wallLabel} ${styles.artLabel}`}
+          style={{"--label-x": `${labelAnchor.x}px`, "--label-y": `${labelAnchor.y}px`} as CSSProperties} />
+      ) : null}
+
       {/* Panel del pasaje */}
       {inCorridor && activeDoor && activeTheme ? (
-        <aside className={styles.panel} data-atmosphere={activeTheme.atmosphere ?? "neutral"} aria-label={`Pasaje ${headingInfo(activeDoor.slot).cardinal}: ${activeTheme.name}`} data-hub-ui>
-          <div className={styles.panelScroll}>
+        <aside className={styles.panel} data-atmosphere={activeTheme.atmosphere ?? "neutral"} data-has-station={station > 0} data-list-open={mobileListOpen} aria-label={`Pasaje ${headingInfo(activeDoor.slot).cardinal}: ${activeTheme.name}`} data-hub-ui>
+          <div className={styles.panelScroll} ref={panelScrollRef}>
+            {station > 0 && <>
+              {visibleWork && <ArtworkLabel key={visibleWork.id} work={visibleWork} atmosphere={activeTheme.atmosphere ?? "neutral"} className={`${styles.mobileLabel} ${styles.artLabel}`} />}
+              <button ref={listToggleRef} className={styles.mobileListToggle} type="button" aria-expanded={mobileListOpen} aria-controls="hub-works-list" onClick={()=>setMobileListOpen(open=>!open)}>
+                {mobileListOpen ? "Ocultar obras" : `Ver las ${activeWorks.length} obras`} <span aria-hidden="true">{mobileListOpen ? "−" : "+"}</span>
+              </button>
+            </>}
             <header className={styles.panelHead}>
               <p className={styles.panelKicker}>
                 {activeDoor.theme.kicker}
@@ -845,40 +908,21 @@ export function HubShell() {
                 </p>
               </div>
             ) : (
-              <section className={styles.works} aria-label="Obras de este pasaje">
+              <section id="hub-works-list" className={styles.works} aria-label="Obras de este pasaje">
                 <p className={styles.worksHead}>{countLabel(activeWorks.length)} en este pasaje</p>
                 <p className={styles.stationHint}>Cada crujía contiene una obra. Explora el pasaje con la rueda, un gesto o los controles.</p>
                 <ol className={styles.workList}>
                   {activeWorks.map((work, index) => (
                     <li key={work.id} className={styles.workItem} data-active={station === index + 1 ? "true" : undefined}>
-                      <figure className={styles.workThumb}>
-                        <img
-                          src={work.image}
-                          width={work.imageWidth}
-                          height={work.imageHeight}
-                          alt={`${work.title}, de ${work.artist} (${work.date})`}
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      </figure>
-                      <div className={styles.workBody}>
-                        <h3 className={styles.workTitle}>{work.title}</h3>
-                        <p className={styles.workArtist}>
-                          {work.artist} · {work.date}
-                        </p>
-                        <p className={styles.workMeta}>
-                          {work.medium} · {work.accessionNumber}
-                        </p>
-                        <p className={styles.workMeta}>{work.museum} · CC0</p>
-                        <button type="button" className={styles.viewWork} disabled={activeDoor.slot===3&&museumSearch.loading} aria-current={station === index + 1 ? "true" : undefined} onClick={() => selectStation(index + 1)}>
-                          {station === index + 1 ? "Obra actual" : `Ver obra ${index + 1}`}
-                        </button>
-                        <p className={styles.workLinks}>
-                          <a href={work.source} target="_blank" rel="noopener noreferrer" className={styles.workLink}>
-                            Ficha del museo <ArrowUpRight />
-                          </a>
-                        </p>
-                      </div>
+                      <button type="button" className={styles.workRow} data-work-row data-active={station === index + 1 ? "true" : undefined}
+                        disabled={activeDoor.slot===3&&museumSearch.loading} aria-current={station === index + 1 ? "true" : undefined}
+                        aria-label={`Ver obra ${index + 1}: ${work.title}, ${work.artist}`} onClick={() => selectStation(index + 1)}>
+                        <span className={styles.workThumb}><img src={work.image} width={work.imageWidth} height={work.imageHeight} alt="" loading="lazy" decoding="async" /></span>
+                        <span className={styles.workBody}>
+                          <span className={styles.workTitle}>{work.title}</span>
+                          <span className={styles.workArtist}>{work.artist}</span>
+                        </span>
+                      </button>
                     </li>
                   ))}
                 </ol>

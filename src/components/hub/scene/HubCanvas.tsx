@@ -32,6 +32,7 @@ interface HubCanvasProps {
   readonly onIntroDone: () => void;
   readonly onTurnDone: () => void;
   readonly onArrive: () => void;
+  readonly onStationSettled: (station: number) => void;
   readonly onSelectSlot: (slot: DoorSlot) => void;
   readonly onReady: () => void;
   readonly onFailure: () => void;
@@ -47,6 +48,7 @@ export default function HubCanvas({
   onIntroDone,
   onTurnDone,
   onArrive,
+  onStationSettled,
   onSelectSlot,
   onReady,
   onFailure,
@@ -82,6 +84,7 @@ export default function HubCanvas({
           onIntroDone={onIntroDone}
           onTurnDone={onTurnDone}
           onArrive={onArrive}
+          onStationSettled={onStationSettled}
           onSelectSlot={onSelectSlot}
           onReady={onReady}
         />

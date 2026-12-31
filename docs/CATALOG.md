@@ -16,5 +16,7 @@
 ## Motor
 Máximo 12 estaciones por pasillo/página, 10 en ambientes curados. Después de la última estación se repiten hasta 16 obras como escenografía, alternando muros y compartiendo las texturas originales. Las copias no se añaden al catálogo, al contador ni al recorrido navegable; desaparecen en la niebla. Fallback SVG muestra las primeras cuatro obras como vista general y todas pueden consultarse individualmente. Las texturas se cargan separadamente y se liberan al desmontar o cambiar de tema; si una imagen deja de estar disponible se mantiene su marco.
 
+Las fichas completas aparecen como cartelas HTML debajo de la obra seleccionada al concluir el movimiento de cámara. El índice lateral conserva miniatura, título y artista; en móvil se puede desplegar u ocultar. La ficha preserva el enlace al museo, técnica, número de acceso y licencia. Se prueba la posición de la cartela en función de la proyección del marco.
+
 ## QA
 `npm run typecheck`, `node scripts/test-camera.cjs`, `node scripts/test-hub.cjs`, `node scripts/test-catalog.cjs`, `npm run build`. Pruebas de hashes, dimensiones reales, licencias, IDs únicos, respuestas simuladas (fallo total/parcial de fuentes), límites y proyección de 480 estaciones expandidas. Búsqueda en vivo y render WebGL se verifican aparte. No se afirma disponibilidad perpetua de servicios externos, ni publicación, sesión o estudio funcional.

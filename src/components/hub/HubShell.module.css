@@ -1617,23 +1617,23 @@
   background: var(--hub-paper);
   border-color: var(--panel-border);
 }
-.panel[data-atmosphere="poolrooms"] {
+:is(.panel,.artLabel)[data-atmosphere="poolrooms"] {
   --hub-paper:#f9ecf3; --panel-footer:#e5f1ef; --hub-ink:#382438; --hub-ink-soft:#534153; --hub-ink-muted:#654e62; --hub-accent-ink:#743b5d;
 }
-.panel[data-atmosphere="blue-garden"] {
+:is(.panel,.artLabel)[data-atmosphere="blue-garden"] {
   --hub-paper:#e9f4f0; --panel-footer:#d8e9e5; --hub-ink:#183b43; --hub-ink-soft:#2c5158; --hub-ink-muted:#3f6267; --hub-accent-ink:#155369;
 }
-.panel[data-atmosphere="golden-field"] {
+:is(.panel,.artLabel)[data-atmosphere="golden-field"] {
   --hub-paper:#fff2d8; --panel-footer:#f0e2be; --hub-ink:#462d15; --hub-ink-soft:#5f452b; --hub-ink-muted:#705233; --hub-accent-ink:#82511c;
 }
-.panel[data-atmosphere="violet-field"] {
+:is(.panel,.artLabel)[data-atmosphere="violet-field"] {
   --hub-paper:#f0e9fc; --panel-footer:#e4dbf5; --hub-ink:#33234c; --hub-ink-soft:#493761; --hub-ink-muted:#5e4b77; --hub-accent-ink:#654097;
 }
-.panel[data-atmosphere="prism-night"] {
+:is(.panel,.artLabel)[data-atmosphere="prism-night"] {
   --hub-paper:#222b45; --panel-footer:#303c5b; --hub-ink:#f5f3ff; --hub-ink-soft:#e1e5f4; --hub-ink-muted:#c6cde4; --hub-accent-ink:#bce9ef;
   --hub-accent:#d5baef; --panel-frame:#596788; --panel-hover:#495875;
 }
-.panel[data-atmosphere="cloud-room"] {
+:is(.panel,.artLabel)[data-atmosphere="cloud-room"] {
   --hub-paper:#fcedf4; --panel-footer:#e8eefb; --hub-ink:#4c2c46; --hub-ink-soft:#62405a; --hub-ink-muted:#775369; --hub-accent-ink:#87436f;
 }
 .panel :is(.panelHead,.worksHead,.workItem,.panelFoot,.stationNav,.demoBox,.workLink,.textLink,.backBtn,.stationBtn,.viewWork,.kbd,.chip,.searchInput,.emptyState) {
@@ -1669,3 +1669,77 @@
 .catalogPager button:hover:not(:disabled){background:var(--panel-hover);}
 .catalogPager button:disabled{opacity:.45;cursor:default;}
 .viewWork:disabled{opacity:.5;cursor:default;}
+
+/* Museum cartela: quiet paper plaque with the complete record, separate from the index. */
+.artLabel {
+  --hub-paper: #fbf5ea;
+  --hub-ink: #2b1a15;
+  --hub-ink-soft: #55443c;
+  --hub-ink-muted: #705b4e;
+  color: var(--hub-ink);
+  background: var(--hub-paper);
+  border-radius: 1px;
+  padding: .75rem 1rem;
+  text-align: left;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.artLabel[data-atmosphere="neutral"] { background: color-mix(in srgb, var(--hub-panel-tint), #fff 88%); }
+.wallLabel {
+  position: absolute; z-index: 5;
+  left: var(--label-x); top: calc(var(--label-y) + 12px);
+  translate: -50% 0;
+  width: min(360px, calc(100vw - clamp(300px,31vw,392px) - 64px));
+  max-height: calc(100% - var(--label-y) - 28px);
+  overflow-y: auto;
+  border-left: 2px solid var(--hub-accent);
+  box-shadow: 0 4px 14px #0002;
+  animation: labelIn .35s ease-out both;
+}
+.labelTitle { margin: 0 0 .28rem; font-family: var(--font-display); font-size: clamp(1rem,1.35vw,1.25rem); font-weight: 600; line-height: 1.15; }
+.labelArtist { margin: 0 0 .3rem; font-size: .83rem; line-height: 1.3; font-weight: 600; }
+.labelArtist span { font-weight: 400; color:var(--hub-ink-soft); }
+.labelMeta { margin: .15rem 0; font-size: .76rem; line-height: 1.35; color:var(--hub-ink-soft); }
+.labelLink { display:inline-flex; align-items:center; gap:.3rem; min-height: 32px; font-size: .76rem; font-weight: 600; color:var(--hub-accent-ink); text-underline-offset:3px; }
+.labelLink:focus-visible { outline:2px solid currentColor; outline-offset:2px; }
+@keyframes labelIn { from {opacity:0; transform:translateY(5px)} to {opacity:1; transform:translateY(0)} }
+[data-reduced-motion="true"] .wallLabel { animation:none; }
+@media (prefers-reduced-motion:reduce) { .wallLabel {animation:none;} }
+
+.workList .workItem { display:block; padding:0; border-left:0; }
+.workList .workItem:last-child { padding:0; }
+.workRow {
+  width:100%; display:grid; grid-template-columns:56px minmax(0,1fr); gap:.75rem; align-items:center;
+  background:transparent; border:0; border-left:2px solid transparent; color:inherit; font:inherit;
+  text-align:left; padding:.55rem .35rem .55rem .5rem; cursor:pointer; min-height:64px;
+}
+.workRow .workThumb { width:56px; height:56px; padding:.25rem; box-shadow:none; }
+.workRow .workTitle { display:block; font-size:1.04rem; line-height:1.2; overflow-wrap:anywhere; }
+.workRow .workArtist { display:block; font-size:.75rem; font-weight:400; margin-top:.25rem; }
+.workRow:hover:not(:disabled),.workRow[aria-current] { background:var(--panel-hover); }
+.workRow[aria-current] { border-left-color:var(--hub-accent); }
+.workRow:disabled {opacity:.55; cursor:default;}
+.mobileLabel,.mobileListToggle {display:none;}
+[data-gl="static"] .wallLabel,[data-gl="failed"] .wallLabel {top:66%; left:calc((100% - clamp(300px,31vw,392px) - 28px)/2); max-height:30%;}
+
+@media (max-width:900px), (max-aspect-ratio:23/20) {
+  .wallLabel {display:none;}
+  .panel[data-has-station="true"] .mobileLabel {display:block; padding:.15rem 0 .5rem; background:transparent;}
+  .panel[data-has-station="true"] .mobileListToggle {display:flex; width:100%; min-height:44px; align-items:center; justify-content:space-between; padding:.45rem .15rem; border:0; border-top:1px solid var(--panel-border); background:transparent; color:var(--hub-ink); font:inherit; font-size:.85rem; cursor:pointer; }
+  .panel[data-has-station="true"][data-list-open="false"] :is(.panelHead,.demoBox,.searchBox,.works,.emptyState) {display:none;}
+  .panel[data-has-station="true"][data-list-open="false"] .panelScroll {padding-top:.7rem; padding-bottom:.2rem;}
+  .mobileLabel .labelTitle {font-size:1.15rem;}
+  .mobileLabel .labelLink {min-height:44px;}
+  .workRow {min-height:64px;}
+}
+@media (max-width:900px), (max-aspect-ratio:23/20) { .panel[data-has-station="true"] { max-height:53svh; } }
+
+/* In portrait, the plaque sits directly below the frame too. Opening the index
+   brings its metadata into the reading sheet; short screens keep the sheet layout. */
+@media (min-height:550px) and (max-width:900px), (min-height:550px) and (max-aspect-ratio:23/20) {
+  .hub[data-gl="ok"]:has(.panel[data-has-station="true"][data-list-open="false"]) .wallLabel {
+    display:block; width:min(340px,calc(100% - 32px)); max-height:calc(100% - var(--label-y) - 166px);
+    top:calc(var(--label-y) + 10px); padding:.65rem .85rem;
+  }
+  .hub[data-gl="ok"] .panel[data-has-station="true"][data-list-open="false"] .mobileLabel {display:none;}
+}

@@ -247,9 +247,9 @@ export function getCorridorPose(
   const d = BAY_PLAN.wallPlane + Math.abs(cameraLateral);
   const panel = Math.min(392, Math.max(300, width * 0.31));
   const freeWidth = compact ? 0.87 : Math.max(0.4, (width - panel - 60) / width);
-  const freeHeight = compact ? (height < 450 ? 0.24 : 0.30) : 0.71;
+  const freeHeight = compact ? (height < 450 ? 0.24 : 0.30) : 0.55;
   const centerX = compact ? 0.5 : (width - panel - 28) / (2 * width);
-  const centerY = compact ? (height < 450 ? 0.19 : 0.26) : 0.49;
+  const centerY = compact ? (height < 450 ? 0.19 : 0.26) : 0.40;
   const tanRequired = Math.max((bay.width + 2 * BAY_PLAN.frameBorder) / (2 * d * aspect * freeWidth),
     (bay.height + 2 * BAY_PLAN.frameBorder) / (2 * d * freeHeight));
   const fov = Math.min(110, Math.max(compact ? 60 : 42, 2 * Math.atan(tanRequired) * 180 / Math.PI + 2));
@@ -312,4 +312,18 @@ export function corridorCameraDistance(works: readonly Artwork[], viewport: HubV
 /** Etiqueta accesible de la dirección de mirada. */
 export function facingLabel(heading: number): string {
   return headingInfo(heading).cardinal;
+}
+
+/** Screen position directly below the front edge of the selected frame. */
+export function getStationLabelAnchor(works: readonly Artwork[], viewport: HubViewport, station: number) {
+  const bay = layoutBays(works)[station - 1];
+  if (!bay) return null;
+  const pose = getCorridorPose(0, works, viewport, undefined, station);
+  const width = Math.max(1, viewport.width), height = Math.max(1, viewport.height);
+  const aspect = width / height;
+  const distance = BAY_PLAN.wallPlane + 1.66 - 0.12;
+  const tan = Math.tan(pose.fov * Math.PI / 360);
+  const centerX = 0.5 - pose.filmOffset / (2 * tan * aspect * 35 * Math.min(aspect, 1));
+  const bottomY = 0.5 - (bay.y - bay.height / 2 - BAY_PLAN.frameBorder - pose.position[1]) / (2 * distance * tan);
+  return { x: centerX * width, y: bottomY * height };
 }
