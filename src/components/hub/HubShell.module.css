@@ -1743,3 +1743,6 @@
   }
   .hub[data-gl="ok"] .panel[data-has-station="true"][data-list-open="false"] .mobileLabel {display:none;}
 }
+/* The corridor never changes its collection mid-visit; shuffle belongs to the atrium. */
+.panelHead .panelTitle { margin-top: 0; }
+.panelFoot { justify-content: flex-end; }

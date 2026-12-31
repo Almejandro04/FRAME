@@ -398,6 +398,7 @@ export function HubShell() {
   }, [commitPhase]);
 
   const reshuffle = useCallback(() => {
+    if (phaseRef.current !== "room" || rotatingRef.current) return;
     resetStation();
     setDiscoverySeed((current) => nextDiscoverySeed(current || 0x1a2b3c4d));
   }, [resetStation]);
@@ -823,12 +824,9 @@ export function HubShell() {
               </button>
             </>}
             <header className={styles.panelHead}>
-              <p className={styles.panelKicker}>
-                {activeDoor.theme.kicker}
-              </p>
               <h2 className={styles.panelTitle} tabIndex={-1} data-hub-corridor-title>{activeTheme.name}</h2>
               <p className={styles.panelDoor}>
-                Puerta {headingInfo(activeDoor.slot).cardinal} · {activeDoor.slot === 0 ? "Mi galería" : activeDoor.slot === 3 ? "Buscar" : "Descubrimiento"}
+                Puerta {headingInfo(activeDoor.slot).cardinal} · {activeDoor.slot === 0 ? "Galería personal" : activeDoor.slot === 3 ? "Búsqueda personalizada" : "Descubrimiento de hoy"}
               </p>
               <p className={styles.panelText}>{activeTheme.description}</p>
             </header>
@@ -936,16 +934,6 @@ export function HubShell() {
             <button type="button" className={styles.stationBtn} onClick={() => stepStation(1)} disabled={station >= activeWorks.length || (activeDoor.slot===3&&museumSearch.loading)} aria-label="Siguiente obra">{station === 0 ? "Primera obra" : "Siguiente"} →</button>
           </nav>}
           <footer className={styles.panelFoot}>
-            {(activeDoor.slot === 1 || activeDoor.slot === 2) && pinnedSeed ? (
-              <button type="button" className={styles.shuffleInline} onClick={reshuffle}>
-                <ShuffleIcon />
-                Barajar descubrimiento
-              </button>
-            ) : (
-              <span className={styles.footNote}>
-                {activeDoor.slot === 0 ? "Galería blanca · muestra local" : activeDoor.slot === 3 ? "Catálogo de obras verificadas" : "Selección de hoy · cambia mañana"}
-              </span>
-            )}
             <button type="button" className={styles.backBtn} onClick={returnToRoom}>
               <BackIcon />
               Volver al atrio <kbd className={styles.kbd}>Esc</kbd>
@@ -962,7 +950,7 @@ export function HubShell() {
               <span className={styles.dockKicker}>Mirando al {facingCardinal}</span>
               <strong className={styles.dockDoor}>{facingDoorName(facingDoor)}</strong>
             </p>
-            {pinnedSeed ? <button type="button" className={styles.shuffleBtn} onClick={reshuffle}>
+            {pinnedSeed ? <button type="button" className={styles.shuffleBtn} onClick={reshuffle} disabled={rotating}>
               <ShuffleIcon />
               Barajar · vista de prueba
             </button> : <span className={styles.dockKicker}>Selección de hoy</span>}
