@@ -1746,3 +1746,4 @@
 /* The corridor never changes its collection mid-visit; shuffle belongs to the atrium. */
 .panelHead .panelTitle { margin-top: 0; }
 .panelFoot { justify-content: flex-end; }
+.panelFoot .backBtn { width: 100%; justify-content: center; min-height: 44px; margin: 0; }

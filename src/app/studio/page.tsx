@@ -20,7 +20,7 @@ const PLANNED = [
   {
     title: "Elegir obras y salas",
     tag: "Planificado",
-    text: "Búsqueda de obras en dominio público en proveedores como The Met y el Art Institute of Chicago, y organización de las piezas en salas y estaciones del recorrido.",
+    text: "Búsqueda de obras en dominio público en proveedores como The Met y Cleveland Museum of Art, y organización de las piezas en salas y estaciones del recorrido.",
   },
   {
     title: "Escribir y ordenar",
@@ -38,7 +38,7 @@ const BOUNDARIES = [
   "No hay editor ni formularios que simulen guardar cambios.",
   "No hay inicio de sesión, cuentas ni credenciales de Supabase en el proyecto.",
   "No hay persistencia remota ni base de datos conectada.",
-  "Las obras de la exposición pública son datos locales verificados y sus imágenes, copias de los assets originales.",
+  "La visita usa obras verificadas de la colección local y de los museos conectados.",
 ] as const;
 
 export default function StudioPage() {
@@ -53,9 +53,9 @@ export default function StudioPage() {
             El taller donde nacerán <em>las salas.</em>
           </h1>
           <p className={styles.lead}>
-            FRAME se propone que cualquier persona pueda componer una exposición digital con obras
-            en dominio público y publicarla como recorrido. Esta página describe ese horizonte y
-            deja claro qué existe hoy: el atrio, sus pasajes temáticos y el catálogo de obras local.
+            Toda galería comienza con una mirada. El estudio permitirá componer y publicar
+            recorridos digitales con obras de dominio público. Por ahora, el atrio, sus pasajes
+            y el catálogo son los primeros espacios de ese horizonte.
           </p>
           <p className={styles.status}>
             <span className={styles.statusDot} aria-hidden="true" />
@@ -84,8 +84,7 @@ export default function StudioPage() {
               Lo que este prototipo no hace
             </h2>
             <p className={styles.boundaryText}>
-              El estudio es, por ahora, una especificación. No se ha conectado ningún servicio
-              externo ni se ha creado ninguna cuenta, y no se simula persistencia que no exista.
+              El estudio es, por ahora, una especificación. El catálogo consulta museos, pero aún no hay cuentas ni persistencia para las exposiciones propias.
             </p>
           </div>
           <ul className={styles.boundaryList}>

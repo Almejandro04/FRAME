@@ -770,8 +770,7 @@ export function HubShell() {
             Una pausa <em>bajo el lucernario.</em>
           </p>
           <p className={styles.introText}>
-            Cuatro galerías se abren en torno a este patio de piedra y bronce. Cuando estés listo,
-            incorpórate y descubre Mi galería.
+            Cuatro caminos nacen bajo la luz del lucernario. Cada uno guarda una manera distinta de mirar. Cuando estés listo, incorpórate y descubre Mi galería.
           </p>
           <button type="button" className={styles.introBtn} onClick={finishIntro} data-hub-ui>
             Entrar ahora
@@ -835,7 +834,7 @@ export function HubShell() {
               <div className={styles.demoBox}>
                 <p className={styles.demoTag}>Demostración local</p>
                 <p className={styles.demoText}>
-                  Una muestra del espacio blanco adaptable a los colores del arte. No hay cuentas, inicio de sesión ni guardado de cambios.
+                  Un primer vistazo al espacio que tomará los colores de tus obras. Por ahora, es una demostración sin cuentas ni guardado.
                 </p>
                 <div className={styles.demoLinks}>
                   <Link href="/studio" className={styles.primaryLink}>

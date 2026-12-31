@@ -24,15 +24,15 @@ export default function CatalogPage() {
               Colección FRAME
             </p>
             <h1 className={styles.title}>
-              Obras para <em>explorar.</em>
+              Miradas que cruzan <em>el tiempo.</em>
             </h1>
           </div>
 
           <div className={styles.aside}>
             <p className={styles.lead}>
-              Consulta las obras disponibles en los pasajes de FRAME.
-              Cada lámina conserva la proporción y el color originales de la imagen y se acompaña
-              de su ficha documental y del enlace oficial al museo.
+              Entre siglos, paisajes y rostros, cada obra abre una ventana a otra mirada.
+              Las reproducciones conservan la proporción y el color de la imagen original,
+              con su ficha documental y su enlace al museo.
             </p>
             <p className={styles.note}>
               <span>Procedencia</span>
