@@ -2,11 +2,12 @@
 import { HUB_SPACE, corridorPoint, type Vec3 } from "./hubSpace";
 import { END_WALL, fitAspect, type WorkPlacement } from "./hubThemes";
 import type { Artwork } from "./works";
+import { GALLERY_CAPACITY } from "./catalog";
 
 export const BAY_PLAN = {
   pitch: 4.4,
   firstCenter: HUB_SPACE.corridor.start + 5.3,
-  maxWorks: 4,
+  maxWorks: GALLERY_CAPACITY,
   tailRibs: 27,
   artCenterY: 2.45,
   wallPlane: HUB_SPACE.corridor.halfWidth - 0.055,
@@ -47,15 +48,6 @@ export function staticBayRect(index: number) {
     y: 310 + (1 - scale) * 120, width, height };
 }
 
-/** Remote display silhouettes use the actual collection textures, but are scenery,
- * not new catalog records or navigable artwork stations. */
-export function layoutDistantDisplays(works: readonly Artwork[]): readonly BayPlacement[] {
-  if (!works.length) return [];
-  const last = layoutBays(works).at(-1)!;
-  return Array.from({length: 18}, (_, index) => {
-    const work = works[index % Math.min(works.length, BAY_PLAN.maxWorks)];
-    const size = fitAspect(work.imageWidth, work.imageHeight, BAY_PLAN.maxWidth, BAY_PLAN.maxHeight);
-    return {work, station:0, distance:last.distance + (Math.floor(index / 2)+1)*BAY_PLAN.pitch,
-      side:(index%2===0?-1:1) as -1|1, x:0,y:BAY_PLAN.artCenterY,...size};
-  });
-}
+/** Distant frame bays are left empty instead of duplicating works.
+ * Real artworks are all navigable via layoutBays; the architectural rhythm continues. */
+export function layoutDistantDisplays(_works: readonly Artwork[]): readonly BayPlacement[] {return [];}

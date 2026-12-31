@@ -29,6 +29,8 @@ import {
 } from "@/data/hubThemes";
 import { allowsStationShortcut, beginIntro, completeRise, recoverPhaseAfterContextLoss, resolveRenderMode, type HubPhase } from "@/data/hubState";
 import { clampStation } from "@/data/hubBays";
+import { useMuseumResults } from "@/components/catalog/useMuseumResults";
+import { CATALOG_WORKS } from "@/data/catalog";
 import { hasWebGL } from "@/lib/webgl";
 import { SceneBoundary } from "@/components/exhibition/SceneBoundary";
 import { HubFallback } from "./HubFallback";
@@ -148,6 +150,8 @@ export function HubShell() {
   const [demoChoice, setDemoChoice] = useState("");
   const [searchDraft, setSearchDraft] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
+  const [searchPage,setSearchPage]=useState(1);
+  const [searchRevision,setSearchRevision]=useState(0);
   const [announcement, setAnnouncement] = useState("");
 
   const phaseRef = useRef<HubPhase>("intro");
@@ -163,7 +167,10 @@ export function HubShell() {
   const finishTurn = useCallback(() => { rotatingRef.current = false; setRotating(false); }, []);
   const previousFocusPhase = useRef<HubPhase>("intro");
 
-  const doors = useMemo(() => buildHubDoors(discoverySeed, appliedQuery), [appliedQuery, discoverySeed]);
+  const museumSearch=useMuseumResults(appliedQuery,searchPage,"all",activeSlot===3,searchRevision);
+  const loadingSearchRef=useRef(false);
+  loadingSearchRef.current=museumSearch.loading;
+  const doors = useMemo(() => buildHubDoors(discoverySeed, appliedQuery, museumSearch.data.works), [appliedQuery, discoverySeed, museumSearch.data.works]);
 
   phaseRef.current = phase;
   headingRef.current = heading;
@@ -285,7 +292,7 @@ export function HubShell() {
   );
 
   const selectStation = useCallback((value: number) => {
-    if (phaseRef.current !== "corridor" || activeSlotRef.current === null) return;
+    if (phaseRef.current !== "corridor" || activeSlotRef.current === null || (activeSlotRef.current===3&&loadingSearchRef.current)) return;
     const door = doorsRef.current[activeSlotRef.current];
     if (!door) return;
     const next = clampStation(value, getThemeWorks(door.theme).length);
@@ -299,6 +306,8 @@ export function HubShell() {
     const clean = raw.slice(0, 80);
     resetStation();
     setSearchDraft(clean);
+    setSearchPage(1);
+    setSearchRevision(r=>r+1);
     setAppliedQuery(clean.trim());
   }, [resetStation]);
 
@@ -544,7 +553,7 @@ export function HubShell() {
     const card = headingInfo(activeSlot).cardinal;
     if (works.length === 0) {
       setAnnouncement(
-        `Pasaje ${card}, ${door.theme.name}. Sin resultados en el catálogo local para la búsqueda.`,
+        `Pasaje ${card}, ${door.theme.name}. Sin resultados para la búsqueda.`,
       );
     } else if (station > 0 && works[station-1]) {
       setAnnouncement(`Obra ${station} de ${works.length}: ${works[station-1].title}, ${works[station-1].artist}.`);
@@ -779,7 +788,7 @@ export function HubShell() {
               <div className={styles.searchBox}>
                 <form className={styles.searchForm} role="search" onSubmit={submitPanelSearch}>
                   <label htmlFor="hub-search-panel" className={styles.searchLabel}>
-                    Buscar en el catálogo local
+                    Buscar en los museos
                   </label>
                   <div className={styles.searchRow}>
                     <input
@@ -816,9 +825,14 @@ export function HubShell() {
                   })}
                 </div>
                 <p className={styles.searchScope}>
-                  Solo entre las 4 obras verificadas de este prototipo. El catálogo aún no está
-                  conectado en vivo a ningún museo.
+                  {museumSearch.loading?"Consultando The Met y Cleveland…":museumSearch.data.source==="museum"?"Obras verificadas de las fuentes de museo disponibles.":`${CATALOG_WORKS.length} obras verificadas disponibles sin conexión.`}
                 </p>
+                {!museumSearch.loading&&museumSearch.data.unavailable.length>0&&<p className={styles.searchScope} role="status">No se recuperaron todas las obras de una fuente; mostramos las verificadas.</p>}
+                <nav className={styles.catalogPager} aria-label="Páginas de resultados">
+                  <button type="button" disabled={searchPage===1||museumSearch.loading} onClick={()=>{resetStation();setSearchPage(p=>p-1);}}>← Anterior</button>
+                  <span>Página {searchPage}</span>
+                  <button type="button" disabled={!museumSearch.data.hasMore||museumSearch.loading||searchPage>=20} onClick={()=>{resetStation();setSearchPage(p=>p+1);}}>Siguiente →</button>
+                </nav>
               </div>
             ) : null}
 
@@ -826,8 +840,8 @@ export function HubShell() {
               <div className={styles.emptyState} role="status">
                 <p className={styles.emptyTitle}>Sin coincidencias</p>
                 <p className={styles.emptyText}>
-                  Ninguna obra del catálogo local coincide con «{appliedQuery || "tu búsqueda"}».
-                  Prueba con un artista, una categoría o una palabra más breve.
+                  {museumSearch.loading?"Buscando obras en los museos…":`Ninguna obra de esta página coincide con «${appliedQuery || "tu búsqueda"}».`}
+                  Prueba con un artista, una categoría, una palabra más breve o la página siguiente.
                 </p>
               </div>
             ) : (
@@ -855,12 +869,13 @@ export function HubShell() {
                         <p className={styles.workMeta}>
                           {work.medium} · {work.accessionNumber}
                         </p>
-                        <button type="button" className={styles.viewWork} aria-current={station === index + 1 ? "true" : undefined} onClick={() => selectStation(index + 1)}>
+                        <p className={styles.workMeta}>{work.museum} · CC0</p>
+                        <button type="button" className={styles.viewWork} disabled={activeDoor.slot===3&&museumSearch.loading} aria-current={station === index + 1 ? "true" : undefined} onClick={() => selectStation(index + 1)}>
                           {station === index + 1 ? "Obra actual" : `Ver obra ${index + 1}`}
                         </button>
                         <p className={styles.workLinks}>
                           <a href={work.source} target="_blank" rel="noopener noreferrer" className={styles.workLink}>
-                            Ficha en The Met <ArrowUpRight />
+                            Ficha del museo <ArrowUpRight />
                           </a>
                         </p>
                       </div>
@@ -872,9 +887,9 @@ export function HubShell() {
           </div>
 
           {activeWorks.length > 0 && <nav className={styles.stationNav} aria-label="Recorrido por obras" data-hub-ui>
-            <button type="button" className={styles.stationBtn} onClick={() => stepStation(-1)} disabled={station === 0} aria-label="Obra anterior">← Anterior</button>
+            <button type="button" className={styles.stationBtn} onClick={() => stepStation(-1)} disabled={station === 0 || (activeDoor.slot===3&&museumSearch.loading)} aria-label="Obra anterior">← Anterior</button>
             <span role="status" className={styles.stationCounter}>{station === 0 ? "Vista del pasaje" : `${station} / ${activeWorks.length}`}</span>
-            <button type="button" className={styles.stationBtn} onClick={() => stepStation(1)} disabled={station >= activeWorks.length} aria-label="Siguiente obra">{station === 0 ? "Primera obra" : "Siguiente"} →</button>
+            <button type="button" className={styles.stationBtn} onClick={() => stepStation(1)} disabled={station >= activeWorks.length || (activeDoor.slot===3&&museumSearch.loading)} aria-label="Siguiente obra">{station === 0 ? "Primera obra" : "Siguiente"} →</button>
           </nav>}
           <footer className={styles.panelFoot}>
             {(activeDoor.slot === 1 || activeDoor.slot === 2) && pinnedSeed ? (
@@ -884,7 +899,7 @@ export function HubShell() {
               </button>
             ) : (
               <span className={styles.footNote}>
-                {activeDoor.slot === 0 ? "Galería blanca · muestra local" : activeDoor.slot === 3 ? "Catálogo local · 4 obras verificadas" : "Selección de hoy · cambia mañana"}
+                {activeDoor.slot === 0 ? "Galería blanca · muestra local" : activeDoor.slot === 3 ? "Catálogo de obras verificadas" : "Selección de hoy · cambia mañana"}
               </span>
             )}
             <button type="button" className={styles.backBtn} onClick={returnToRoom}>
@@ -922,7 +937,7 @@ export function HubShell() {
           {heading === 3 ? (
             <form className={styles.dockSearch} role="search" onSubmit={submitDockSearch}>
               <label htmlFor="hub-search-dock" className="sr-only">
-                Buscar obras en el catálogo local
+                Buscar obras en los museos
               </label>
               <input
                 id="hub-search-dock"
@@ -940,7 +955,7 @@ export function HubShell() {
                 Buscar y entrar
               </button>
               <span id="hub-search-dock-hint" className="sr-only">
-                Busca solo entre las cuatro obras verificadas del catálogo local.
+                Consulta obras verificadas del Met y Cleveland; también hay colección local.
               </span>
             </form>
           ) : null}

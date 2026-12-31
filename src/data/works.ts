@@ -25,7 +25,15 @@ export interface Artwork {
   readonly imageHeight: number;
   /** Ficha oficial de la obra en The Metropolitan Museum of Art. */
   readonly source: string;
-  readonly museum: "The Metropolitan Museum of Art";
+  readonly museum: "The Metropolitan Museum of Art" | "Cleveland Museum of Art" | "Art Institute of Chicago";
+  readonly provider?: "met" | "cleveland" | "chicago";
+  readonly providerId?: string;
+  readonly license?: "CC0";
+  readonly category?: string;
+  readonly keywords?: readonly string[];
+  readonly dominantColor?: string;
+  readonly sha256?: string;
+  readonly remoteImage?: string;
   readonly publicDomain: true;
 }
 

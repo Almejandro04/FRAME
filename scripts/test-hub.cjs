@@ -1,11 +1,13 @@
 // Offline tests against the modules imported by HubShell and HubCameraRig.
 const fs=require("node:fs"),ts=require("typescript"),assert=require("node:assert/strict");
 const THREE=require("three");
-require.extensions[".ts"]=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020}}).outputText,f);
+require.extensions[".ts"]=(m,f)=>m._compile(ts.transpileModule(fs.readFileSync(f,"utf8"),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2020,esModuleInterop:true}}).outputText,f);
 const S=require("../src/data/hubSpace.ts"),T=require("../src/data/hubThemes.ts"),C=require("../src/data/hubCamera.ts"),H=require("../src/data/hubState.ts"),{WORKS}=require("../src/data/works.ts");
+const Catalog=require("../src/data/catalog.ts");
 let cases=0;
 for(let seed=0;seed<128;seed++){const doors=T.buildHubDoors(seed,"cielo");assert.equal(doors.length,4);assert.deepEqual(doors.map(d=>d.slot),[0,1,2,3]);assert.notEqual(doors[1].theme.id,doors[2].theme.id);assert.equal(doors[1].theme.workIds.filter(id=>doors[2].theme.workIds.includes(id)).length,0);assert.deepEqual(T.buildHubDoors(seed,"cielo"),doors);cases++;}
-for(const [q,n] of [["cielo",1],["Van Gogh",3],["retrato",1],["no-coincidencia-123",0],["!!!",0],["",4]]){assert.equal(T.searchWorks(q).works.length,n,q);cases++;}
+for(const [q,n] of [["cielo",2],["Van Gogh",3],["retrato",1]]){assert.ok(T.searchWorks(q).works.length>=n,q);cases++;}
+for(const [q,n] of [["no-coincidencia-123",0],["!!!",0],["",Catalog.CATALOG_WORKS.length]]){assert.equal(T.searchWorks(q).works.length,n,q);cases++;}
 assert.notEqual(T.buildHubDoors(7,"flores")[3].theme.motif,T.buildHubDoors(7,"bodegón")[3].theme.motif);
 assert.notDeepEqual(T.buildHubDoors(7,"cielo")[3].theme.palette,T.buildHubDoors(7,"paisaje")[3].theme.palette);
 assert.equal(H.recoverPhaseAfterContextLoss("entering"),"corridor");assert.equal(H.recoverPhaseAfterContextLoss("leaving"),"room");
@@ -125,7 +127,7 @@ console.log(`FRAME hub: ${cases} offline cases passed; seven room and eight stat
 // Visual-only displays cannot increase the count or alter the real station poses.
 for(let n=0;n<=4;n++){
  const works=WORKS.slice(0,n), real=B.layoutBays(works), distant=B.layoutDistantDisplays(works);
- assert.equal(distant.length,n?18:0);
+ assert.equal(distant.length,0);
  assert.equal(real.length,n);
  for(const p of distant){
    assert.equal(p.station,0);
@@ -135,7 +137,7 @@ for(let n=0;n<=4;n++){
  }
  assert.equal(B.clampStation(999,n),n);
 }
-console.log("Distant display checks passed (5 catalog sizes).");
+console.log("No repeated distant artworks (5 catalog sizes).");
 
 const atmospheres=new Set(T.DISCOVERY_THEMES.map(t=>t.atmosphere));
 assert.equal(atmospheres.size,6);
@@ -148,3 +150,28 @@ for(const theme of T.DISCOVERY_THEMES){
 }
 assert.equal(T.demoSeedForTheme("unknown"),null);
 console.log("6 demo selectors verified, plus invalid ID.");
+
+// Every curated corridor has ten unique, navigable stations with an unobstructed perspective.
+for(const theme of T.DISCOVERY_THEMES){
+ const works=T.getThemeWorks(theme),layout=B.layoutBays(works);
+ assert.equal(works.length,10);assert.equal(new Set(works.map(Catalog.catalogKey)).size,10);
+ assert.equal(layout.length,10);assert.equal(B.clampStation(99,works.length),10);
+ assert.ok(layout.at(-1).distance<S.HUB_SPACE.corridor.end-20);
+ assert.equal(B.layoutDistantDisplays(works).length,0);
+ for(const viewport of [{width:1366,height:768},{width:390,height:844}]){
+  for(const d of [0,1,2,3])for(const bay of layout){
+    const pose=C.getCorridorPose(d,works,viewport,undefined,bay.station);
+    assert.ok(S.isInsideCorridor(d,pose.position[0],pose.position[2]));
+    assert.ok(pose.position.every(Number.isFinite));
+    const cam=new THREE.PerspectiveCamera(pose.fov,viewport.width/viewport.height,.08,180);cam.position.set(...pose.position);cam.lookAt(...pose.target);cam.filmOffset=pose.filmOffset;cam.updateProjectionMatrix();cam.updateMatrixWorld();
+    const compact=C.isCompactViewport(viewport),right=compact?.99:1-Math.min(392,Math.max(300,viewport.width*.31))/viewport.width;
+    for(const dx of [-1,1])for(const dy of [-1,1]){
+      const border=B.BAY_PLAN.frameBorder;
+      const point=new THREE.Vector3(...S.corridorPoint(d,bay.distance+dx*(bay.width/2+border),bay.side*(B.BAY_PLAN.wallPlane-.12),bay.y+dy*(bay.height/2+border))).project(cam);
+      const x=(point.x+1)/2,y=(1-point.y)/2;
+      assert.ok(x>=.005&&x<=right&&y>=.005&&y<=(compact?.46:.97),`Catalog frame out of view: ${theme.id}/${bay.station}`);
+    }
+  }
+ }
+}
+console.log("480 expanded station projections verified for the six curated corridors.");

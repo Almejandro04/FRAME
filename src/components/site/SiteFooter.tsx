@@ -5,7 +5,7 @@ export function SiteFooter() {
   return (
     <footer className={styles.footer}>
       <p>FRAME · Prototipo de exposiciones digitales</p>
-      <p>Obras e imágenes: The Metropolitan Museum of Art, Open Access (dominio público).</p>
+      <p>Obras e imágenes: The Met y Cleveland Museum of Art, Open Access (dominio público).</p>
     </footer>
   );
 }

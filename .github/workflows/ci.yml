@@ -32,5 +32,7 @@ jobs:
         run: node scripts/test-camera.cjs
       - name: Atrium navigation (offline)
         run: node scripts/test-hub.cjs
+      - name: Museum catalog (offline)
+        run: node scripts/test-catalog.cjs
       - name: Production build
         run: npm run build

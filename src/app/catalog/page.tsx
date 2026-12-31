@@ -2,18 +2,16 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
-import { WorkReadingList } from "@/components/works/WorkReadingList";
-import { WORKS } from "@/data/works";
+import { CatalogBrowser } from "@/components/catalog/CatalogBrowser";
 import styles from "./catalog.module.css";
 
 export const metadata: Metadata = {
   title: "Catálogo",
   description:
-    "Catálogo público de las obras disponibles en FRAME: Vincent van Gogh y Paul Cézanne, en dominio público, con ficha documental y enlace al Metropolitan Museum of Art.",
+    "Catálogo público de las obras disponibles en FRAME: obras de dominio público de museos, con ficha documental y enlaces originales.",
 };
 
 export default function CatalogPage() {
-  const works = WORKS;
 
   return (
     <div className={styles.page}>
@@ -38,12 +36,12 @@ export default function CatalogPage() {
             </p>
             <p className={styles.note}>
               <span>Procedencia</span>
-              The Metropolitan Museum of Art · Open Access · Obras en dominio público
+              The Met y Cleveland Museum of Art · Open Access · CC0
             </p>
           </div>
         </header>
 
-        <WorkReadingList works={works} />
+        <CatalogBrowser />
 
         <div className={styles.ctaRow}>
           <Link href="/" className={styles.cta}>

@@ -17,9 +17,9 @@ FRAME propone convertir una selección de obras de arte en una exposición digit
 | V01 | Entrar al Atrio | Disponible: entrada explícita; la secuencia cinematográfica no comienza sin intención del visitante. |
 | V02 | Orientarse | Disponible: cuatro portales cardinales, controles visibles y giro discreto de 90°. |
 | V03 | Recorrer una exposición | Disponible: entrada y regreso al Atrio, navegación por estaciones con una obra por crujía y vista axial de profundidad; Terracota conserva el recorrido guiado original. |
-| V04 | Descubrir sin resultados ficticios | Disponible: dos selecciones distintas y reproducibles por semilla sobre el corpus local de cuatro obras. No son exposiciones externas ni nuevas obras. |
-| V05 | Buscar | Parcial: búsqueda sobre el corpus local y ambiente temático. Si ninguna obra coincide, no inventar resultados. |
-| V06 | Consultar las obras | Disponible: ficha, autor, fecha, técnica, dimensiones, crédito y enlace oficial al Met; proporción de imagen conservada. |
+| V04 | Descubrir sin resultados ficticios | Disponible: dos selecciones distintas y reproducibles por semilla sobre seis colecciones de diez obras verificadas. |
+| V05 | Buscar | Disponible: búsqueda paginada del Met y Cleveland con respaldo local y ambiente temático. Si ninguna obra coincide, no inventar resultados. |
+| V06 | Consultar las obras | Disponible: ficha, autor, fecha, técnica, dimensiones, crédito y enlace oficial al museo; proporción de imagen conservada. |
 | V07 | Accesibilidad progresiva | Disponible como base: controles de teclado y táctiles, alternativa sin WebGL, vista de lectura y atención a la reducción de movimiento. Falta auditoría completa de lector de pantalla y dispositivos físicos. |
 | V08 | Curar y publicar | Planificado: autenticación, borradores, salas, orden, vista previa y enlace público con instantánea validada. No simular guardado ni una cuenta personal. |
 
@@ -31,9 +31,9 @@ La narrativa visual puede inspirarse en arquitectura editorial y galerías inmer
 
 ## Roadmap propuesto
 
-1. **Fundación y motor espacial:** [#1](https://github.com/Almejandro04/FRAME/issues/1) y [#2](https://github.com/Almejandro04/FRAME/issues/2). Implementados en rama; pendientes de aprobación visual e integración.
-2. **Dirección artística:** [#3](https://github.com/Almejandro04/FRAME/issues/3). Diferenciar los ambientes, materiales, iluminación y arquitectura de los pasajes.
-3. **Catálogo remoto [#4](https://github.com/Almejandro04/FRAME/issues/4):** validar el contrato y límites de la API del Met; incorporar búsqueda paginada y estados de carga, error y ausencia. Validar dominio público, créditos y URLs antes de incorporar nuevas obras.
+1. **Fundación y motor espacial:** [#1](https://github.com/Almejandro04/FRAME/issues/1) y [#2](https://github.com/Almejandro04/FRAME/issues/2). Integrados en main mediante PR #7; #4 completa el reemplazo de marcos repetidos.
+2. **Dirección artística:** [#3](https://github.com/Almejandro04/FRAME/issues/3). Seis ambientes aprobados e integrados en main.
+3. **Catálogo remoto [#4](https://github.com/Almejandro04/FRAME/issues/4):** Implementado en rama: Met y Cleveland, 60 obras nuevas, búsqueda paginada, caché, licencias y estados de carga/error/ausencia. Pendiente aprobación e integración.
 4. **Estudio real [#5](https://github.com/Almejandro04/FRAME/issues/5):** configurar un proyecto propio de Supabase, revisar y probar la migración, añadir sesión, formularios de borradores, creación/orden de salas y obras.
 5. **Publicación [#6](https://github.com/Almejandro04/FRAME/issues/6):** implementar previsualización y lectura pública de la instantánea seleccionada, con validación del contenido, autorización y prueba de separación entre usuarios.
 6. **Entrega:** CI reproducible, auditoría visual y funcional, accesibilidad manual, medición de rendimiento, documentación y despliegue de la versión aprobada.
