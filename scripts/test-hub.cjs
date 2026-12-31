@@ -125,11 +125,14 @@ cases+=7;
 console.log(`FRAME hub: ${cases} offline cases passed; seven room and eight station viewport sizes; four directions.`);
 
 // Visual-only displays cannot increase the count or alter the real station poses.
-for(let n=0;n<=4;n++){
- const works=WORKS.slice(0,n), real=B.layoutBays(works), distant=B.layoutDistantDisplays(works);
- assert.equal(distant.length,0);
+for(let n=0;n<=B.BAY_PLAN.maxWorks;n++){
+ const works=Catalog.CATALOG_WORKS.slice(0,n), real=B.layoutBays(works), distant=B.layoutDistantDisplays(works);
+ assert.equal(distant.length,n ? B.BAY_PLAN.tailDisplays : 0);
  assert.equal(real.length,n);
- for(const p of distant){
+ for(const [i,p] of distant.entries()){
+   assert.equal(p.work, works[i % n]);
+   assert.equal(p.side,(n+i)%2===0?-1:1);
+   assert.ok(near(p.distance,real.at(-1).distance+(i+1)*B.BAY_PLAN.pitch));
    assert.equal(p.station,0);
    assert.ok(p.distance>real.at(-1).distance&&p.distance<S.HUB_SPACE.corridor.end);
    assert.ok(near(p.width/p.height,p.work.imageWidth/p.work.imageHeight));
@@ -137,7 +140,7 @@ for(let n=0;n<=4;n++){
  }
  assert.equal(B.clampStation(999,n),n);
 }
-console.log("No repeated distant artworks (5 catalog sizes).");
+console.log("Scenic repeats maintain the bay rhythm without extending navigation (13 sizes).");
 
 const atmospheres=new Set(T.DISCOVERY_THEMES.map(t=>t.atmosphere));
 assert.equal(atmospheres.size,6);
@@ -157,7 +160,7 @@ for(const theme of T.DISCOVERY_THEMES){
  assert.equal(works.length,10);assert.equal(new Set(works.map(Catalog.catalogKey)).size,10);
  assert.equal(layout.length,10);assert.equal(B.clampStation(99,works.length),10);
  assert.ok(layout.at(-1).distance<S.HUB_SPACE.corridor.end-20);
- assert.equal(B.layoutDistantDisplays(works).length,0);
+ assert.equal(B.layoutDistantDisplays(works).length,B.BAY_PLAN.tailDisplays);
  for(const viewport of [{width:1366,height:768},{width:390,height:844}]){
   for(const d of [0,1,2,3])for(const bay of layout){
     const pose=C.getCorridorPose(d,works,viewport,undefined,bay.station);

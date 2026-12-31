@@ -14,7 +14,7 @@ import {
   type WorkPlacement,
 } from "@/data/hubThemes";
 import type { Artwork } from "@/data/works";
-import { BAY_PLAN, layoutBays, tailDistances } from "@/data/hubBays";
+import { BAY_PLAN, layoutBays, layoutDistantDisplays, tailDistances, type BayPlacement } from "@/data/hubBays";
 import { useCorridorMaterials, type HubCorridorMaterials } from "./hubMaterials";
 import { DreamcoreLayers } from "./DreamcoreLayers";
 
@@ -249,14 +249,7 @@ function Rib({
 /* Lienzo enmarcado (proporción original, color sin tocar)                     */
 /* -------------------------------------------------------------------------- */
 
-function FramedWork({
-  placement,
-  materials,
-}: {
-  readonly placement: WorkPlacement;
-  readonly materials: Pick<HubCorridorMaterials, "frame" | "frameGold">;
-}) {
-  const { work, x, y, width, height } = placement;
+function useArtworkTexture(work: Artwork) {
   // Textures load independently and are disposed when a search page or theme changes.
   // The frame remains visible if an external source becomes unavailable.
   const invalidate=useThree(state=>state.invalidate);
@@ -274,8 +267,20 @@ function FramedWork({
     },undefined,()=>{if(!cancelled){setAsset(null);invalidate();}});
     return()=>{cancelled=true;texture.dispose();};
   },[work.image,invalidate]);
-  const texture=asset?.image===work.image?asset.texture:null;
+  return asset?.image===work.image?asset.texture:null;
 
+}
+
+function FramedWork({
+  placement,
+  materials,
+  texture,
+}: {
+  readonly placement: WorkPlacement;
+  readonly materials: Pick<HubCorridorMaterials, "frame" | "frameGold">;
+  readonly texture: THREE.Texture | null;
+}) {
+  const { work, x, y, width, height } = placement;
   const border = END_WALL.frameBorder;
   const lip = 0.018;
   const depth = 0.12;
@@ -322,19 +327,45 @@ function FramedWork({
   );
 }
 
-/** Each verified work occupies its own wall bay, never the terminal wall. */
+/** Share the real work's texture with its scenic copies: no additional image requests.
+ * Distant frames use two meshes and no shadows, lights or interaction. */
+function ArtworkAndScenery({ bay, distant, materials }: {
+  readonly bay: BayPlacement;
+  readonly distant: readonly BayPlacement[];
+  readonly materials: HubCorridorMaterials;
+}) {
+  const texture = useArtworkTexture(bay.work);
+  const positionFor = (p: BayPlacement): [number, number, number] =>
+    [p.side * BAY_PLAN.wallPlane, 0, -p.distance];
+  return <>
+    <group name={`bay-${bay.station}`} position={positionFor(bay)} rotation={[0, -bay.side * Math.PI / 2, 0]}>
+      <FramedWork placement={bay} materials={materials} texture={texture}/>
+      <mesh position={[0, bay.y, 0.002]} material={materials.accentGlow} renderOrder={1}>
+        <planeGeometry args={[bay.width + 1.1, bay.height + 1.2]} />
+      </mesh>
+    </group>
+    {distant.map(copy => (
+      <group key={copy.distance} name="scenic-artwork" position={positionFor(copy)} rotation={[0, -copy.side * Math.PI / 2, 0]}>
+        <mesh position={[0, copy.y, 0.01]} material={materials.frame}>
+          <boxGeometry args={[copy.width + 2 * BAY_PLAN.frameBorder, copy.height + 2 * BAY_PLAN.frameBorder, 0.08]} />
+        </mesh>
+        <mesh position={[0, copy.y, 0.052]}>
+          <planeGeometry args={[copy.width, copy.height]} />
+          <meshBasicMaterial key={texture ? bay.work.image : "placeholder"} map={texture} color={texture ? "#ffffff" : "#cfc9bd"} toneMapped={false} fog={true} />
+        </mesh>
+      </group>
+    ))}
+  </>;
+}
+
 function ArtworksInBays({ works, materials }: {
   readonly works: readonly Artwork[];
   readonly materials: HubCorridorMaterials;
 }) {
   const bays = useMemo(() => layoutBays(works), [works]);
-  return <>{bays.map((bay) => (
-    <group key={bay.work.id} name={`bay-${bay.station}`} position={[bay.side * BAY_PLAN.wallPlane, 0, -bay.distance]} rotation={[0, -bay.side * Math.PI / 2, 0]}>
-      <FramedWork placement={bay} materials={materials}/>
-      <mesh position={[0, bay.y, 0.002]} material={materials.accentGlow} renderOrder={1}>
-        <planeGeometry args={[bay.width + 1.1, bay.height + 1.2]} />
-      </mesh>
-    </group>
+  const distant = useMemo(() => layoutDistantDisplays(works), [works]);
+  return <>{bays.map(bay => (
+    <ArtworkAndScenery key={bay.work.id} bay={bay} distant={distant.filter(copy => copy.work === bay.work)} materials={materials}/>
   ))}</>;
 }
 

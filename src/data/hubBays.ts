@@ -9,6 +9,7 @@ export const BAY_PLAN = {
   firstCenter: HUB_SPACE.corridor.start + 5.3,
   maxWorks: GALLERY_CAPACITY,
   tailRibs: 27,
+  tailDisplays: 16,
   artCenterY: 2.45,
   wallPlane: HUB_SPACE.corridor.halfWidth - 0.055,
   maxWidth: 1.73,
@@ -48,6 +49,15 @@ export function staticBayRect(index: number) {
     y: 310 + (1 - scale) * 120, width, height };
 }
 
-/** Distant frame bays are left empty instead of duplicating works.
- * Real artworks are all navigable via layoutBays; the architectural rhythm continues. */
-export function layoutDistantDisplays(_works: readonly Artwork[]): readonly BayPlacement[] {return [];}
+/** Continue the existing sequence as visual scenery beyond the last real station.
+ * Repeats never enter navigation, the catalog or the real artwork count. */
+export function layoutDistantDisplays(works: readonly Artwork[]): readonly BayPlacement[] {
+  const real = layoutBays(works);
+  if (!real.length) return [];
+  return Array.from({length: BAY_PLAN.tailDisplays}, (_, i) => {
+    const index = real.length + i;
+    const source = real[i % real.length];
+    return { ...source, station: 0, distance: BAY_PLAN.firstCenter + index * BAY_PLAN.pitch,
+      side: (index % 2 === 0 ? -1 : 1) as -1 | 1 };
+  }).filter(bay => bay.distance + BAY_PLAN.pitch / 2 < HUB_SPACE.corridor.end);
+}

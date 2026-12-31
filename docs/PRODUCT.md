@@ -31,7 +31,7 @@ La narrativa visual puede inspirarse en arquitectura editorial y galerías inmer
 
 ## Roadmap propuesto
 
-1. **Fundación y motor espacial:** [#1](https://github.com/Almejandro04/FRAME/issues/1) y [#2](https://github.com/Almejandro04/FRAME/issues/2). Integrados en main mediante PR #7; #4 completa el reemplazo de marcos repetidos.
+1. **Fundación y motor espacial:** [#1](https://github.com/Almejandro04/FRAME/issues/1) y [#2](https://github.com/Almejandro04/FRAME/issues/2). Integrados en main mediante PR #7; #4 añade diez obras distintas por ambiente y conserva repeticiones únicamente como escenografía no navegable al fondo.
 2. **Dirección artística:** [#3](https://github.com/Almejandro04/FRAME/issues/3). Seis ambientes aprobados e integrados en main.
 3. **Catálogo remoto [#4](https://github.com/Almejandro04/FRAME/issues/4):** Implementado en rama: Met y Cleveland, 60 obras nuevas, búsqueda paginada, caché, licencias y estados de carga/error/ausencia. Pendiente aprobación e integración.
 4. **Estudio real [#5](https://github.com/Almejandro04/FRAME/issues/5):** configurar un proyecto propio de Supabase, revisar y probar la migración, añadir sesión, formularios de borradores, creación/orden de salas y obras.
