@@ -1,0 +1,225 @@
+.fallback {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: #e7dccb;
+}
+
+.roomScene,
+.corridorScene,
+.ceilingIntro {
+  position: absolute;
+  inset: 0;
+}
+
+.roomSvg,
+.corridorSvg,
+.ceilingSvg {
+  width: 100%;
+  height: 100%;
+}
+
+.roomScene {
+  animation: fbFade 0.7s ease both;
+}
+
+/* Portal central: botón real sobre el arco pintado del SVG. */
+.portalHit {
+  position: absolute;
+  top: 31%;
+  left: 40.5%;
+  width: 19%;
+  height: 39%;
+  padding: 0;
+  border: 0;
+  border-radius: 999px 999px 0 0 / 42% 42% 0 0;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.portalHit::after {
+  position: absolute;
+  bottom: 7%;
+  left: 50%;
+  padding: 0.42rem 0.8rem;
+  border: 1px solid rgba(255, 246, 233, 0.55);
+  border-radius: 2px;
+  background: rgba(34, 30, 42, 0.58);
+  color: #fff7ea;
+  content: "Entrar";
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.15em;
+  opacity: 0;
+  text-transform: uppercase;
+  transform: translate(-50%, 6px);
+  transition:
+    opacity 0.25s ease,
+    transform 0.25s ease;
+  white-space: nowrap;
+}
+
+.portalHit:hover,
+.portalHit:focus-visible {
+  background: radial-gradient(60% 60% at 50% 60%, rgba(255, 240, 212, 0.2), rgba(255, 240, 212, 0));
+  box-shadow: inset 0 0 0 2px rgba(255, 238, 210, 0.62);
+}
+
+.portalHit:hover::after,
+.portalHit:focus-visible::after {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+/* Intro estática: techo de vidrio que se desvanece antes de entrar al patio. */
+.ceilingIntro {
+  z-index: 3;
+  opacity: 1;
+  pointer-events: none;
+}
+
+.roomIntro {
+  transform: scale(1.05);
+  filter: brightness(0.92);
+}
+
+.corridorScene {
+  animation: fbFade 0.55s ease both;
+}
+
+/* Láminas reales dentro de la pared del fondo (foreignObject). */
+.artGrid {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  gap: 3%;
+  align-items: center;
+  justify-items: center;
+  padding: 2%;
+}
+
+.artGrid[data-count="0"] {
+  grid-template-columns: 1fr;
+  place-items: center;
+}
+
+.artGrid[data-count="1"] {
+  grid-template-columns: 1fr;
+}
+
+.artGrid[data-count="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.artGrid[data-count="3"] {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.artGrid[data-count="4"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: repeat(2, minmax(0, 1fr));
+}
+
+.artCell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: content-box;
+  max-width: 100%;
+  max-height: 100%;
+  padding: 0.55em;
+  border: 1px solid var(--fb-gold);
+  background: var(--fb-frame);
+  box-shadow:
+    0 0 0 2px var(--fb-frame),
+    0 10px 22px rgba(26, 18, 12, 0.35);
+}
+
+.artCell img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+}
+
+.artGrid[data-count="1"] .artCell {
+  max-width: 82%;
+  max-height: 86%;
+}
+
+.artGrid[data-count="2"] .artCell,
+.artGrid[data-count="3"] .artCell {
+  max-width: 94%;
+  max-height: 78%;
+}
+
+.artGrid[data-count="4"] .artCell {
+  max-width: 90%;
+  max-height: 88%;
+  padding: 0.4em;
+}
+
+.emptyFrame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 72%;
+  height: 66%;
+  border: 3px solid var(--fb-gold);
+  outline: 1px solid var(--fb-gold);
+  outline-offset: 5px;
+  background: rgba(20, 26, 38, 0.16);
+  color: #fff6e8;
+  font-family: var(--font-sans);
+  font-size: clamp(0.55rem, 1.3vw, 0.88rem);
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+@keyframes fbFade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@media (max-width: 900px) {
+  .portalHit {
+    left: 31%;
+    width: 38%;
+  }
+}
+
+@media (max-width: 640px) {
+  .portalHit {
+    left: 21%;
+    width: 58%;
+    height: 38%;
+  }
+}
+
+.stationArt { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; padding-right:min(440px,34vw); padding-top:5vh; padding-bottom:3vh; }
+.stationArt figure { margin:0; border:6px solid; padding:8px; width:max-content; max-width:70%; box-shadow:0 12px 50px #0004; }
+.stationArt img { display:block; width:auto; height:auto; max-width:100%; max-height:56vh; object-fit:contain; }
+@media(max-width:900px){.stationArt{padding:8vh 0 55vh;}.stationArt figure{max-width:82vw;}.stationArt img{max-height:28vh;max-width:100%;}}
+@media(max-height:450px) and (max-width:900px){.stationArt{padding:8vh 0 62vh;}.stationArt img{max-height:21vh;}}
+
+/* Fit the overview into the area not occupied by the reading panel. */
+.corridorSvg { position: absolute; inset: 0 auto 0 0; width: calc(100% - clamp(300px, 31vw, 392px)); }
+@media (max-width: 900px), (max-aspect-ratio: 23/20) {
+  .corridorSvg { top: 12svh; bottom: auto; width: 100%; height: 34svh; }
+}
+@media (max-height: 500px) and (max-width: 900px) {
+  .corridorSvg { top: 9svh; height: 29svh; }
+}
+@media (prefers-reduced-motion: reduce) { .roomScene, .corridorScene { animation: none; } }

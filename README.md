@@ -1,75 +1,91 @@
-# FRAME · Terracota / 001
+# FRAME
 
-Primera experiencia editorial 3D para recorrer exposiciones digitales. La arquitectura de Terracota es original, con arcos, arcilla rosada desaturada y luz cálida. Las cuatro obras y sus créditos proceden de The Metropolitan Museum of Art (Open Access); sus fichas enlazan a las fuentes oficiales.
+**Una galería digital para recorrer el arte.** Prototipo de una plataforma de exposiciones con arquitectura espacial original, pinturas reales y una futura experiencia de curación.
 
-## Ejecutar en Windows
+![Arquitectura actual y prevista de FRAME](docs/architecture.svg)
 
-```powershell
-npm.cmd ci
-npm.cmd run dev
+## Estado actual
+
+La portada de esta rama es **El Atrio**, una sala central 3D con lucernario y cuatro portales cardinales: Mi galería (Terracota de demostración), Descubrimiento I y II (selecciones reproducibles de obras locales), y Buscar (catálogo local). La apertura comienza por decisión explícita del visitante; el recorrido dispone de controles de giro, entrada y vuelta al Atrio, con alternativa estática si WebGL no está disponible.
+
+Terracota / 001, *El silencio de la luz*, conserva su visita guiada original con arcos, tonos de arcilla, cuatro obras y fichas. La aplicación no crea exposiciones ni cuentas todavía: [El estudio](src/app/studio/page.tsx) explica el alcance previsto sin simular guardado. Las cuatro imágenes y créditos se verificaron con The Metropolitan Museum of Art (Open Access).
+
+## Ejecutar localmente
+
+Requiere Node.js 20.9 o posterior y npm. CI fija Node.js 22 para reproducir la verificación.
+
+```bash
+npm ci
+npm run dev
 ```
 
-Abrir http://localhost:3000. Producción local: `npm.cmd run build` y `npm.cmd run start`.
+Abrir [http://localhost:3000](http://localhost:3000). En Windows con PowerShell puede utilizarse `npm.cmd` en lugar de `npm`.
 
-Scripts disponibles: `dev`, `build`, `start`, `typecheck`. No hay ESLint ni Tailwind instalados; el estilo es CSS propio con variables y CSS Modules.
+Para producción local:
 
-## Rutas
+```bash
+npm run build
+npm run start
+```
 
-- `/`: entrada editorial de la exposición.
-- `/exhibitions/demo`: recorrido real con React Three Fiber/Three.js: vestíbulo y cuatro estaciones de obra, fichas, teclado, rueda, gesto táctil y controles.
-- `/catalog`: catálogo y fuentes de las cuatro obras.
-- `/studio`: vista de alcance futuro; aún no permite creación, edición ni persistencia.
+No se requieren cuentas, credenciales de Supabase o consultas HTTP al museo para ejecutar este prototipo. El estilo es CSS propio con variables y CSS Modules; no hay ESLint ni Tailwind instalados.
 
-Parámetros de `/exhibitions/demo` (se actualizan sin recargar con `history.replaceState`):
+## Explorar
 
-- `?vista=3d` fuerza el recorrido 3D; `?vista=lectura` abre la vista de lectura.
-- `?obra=1`..`4` abre directamente una estación; `?obra=0` equivale al vestíbulo.
+| Ruta | Función |
+| --- | --- |
+| `/` | El Atrio: navegación espacial y búsqueda local. |
+| `/terracota` | Portada editorial original. |
+| `/exhibitions/demo` | Recorrido 3D independiente: vestíbulo y cuatro estaciones de obra; fichas y vista de lectura. |
+| `/catalog` | Catálogo de las cuatro obras con fuentes. |
+| `/studio` | Descripción de la futura curación, no editor funcional. |
 
-En móvil o pantallas estrechas la vista de lectura es la opción por defecto. Sin WebGL se muestra una alternativa estática en SVG. Con `prefers-reduced-motion: reduce` la cámara salta entre estaciones sin animación.
+Parámetros del recorrido `/exhibitions/demo`: `?vista=3d` fuerza el modo 3D; `?vista=lectura` muestra la lectura; `?obra=1`…`4` selecciona una estación (0: vestíbulo). Los parámetros se actualizan sin recargar usando `history.replaceState`.
 
-## Recorrido y escena
+En pantallas estrechas la visita Terracota inicia en modo lectura. La reducción de movimiento evita las transiciones animadas de cámara; el fallback estático conserva acceso a las obras. La visita respeta la proporción intrínseca del lienzo, ajusta la cámara al viewport y mantiene la ficha al lado o como hoja inferior. Los arcos interceptan el puntero para impedir seleccionar obras ocluidas.
 
-- Estación 0: vestíbulo vacío con la primera obra al fondo; estaciones 1–4: cada obra en su crujía.
-- Nave de arcos de medio punto repetidos; muros de arcilla, suelo y boceles de piedra clara. Los arcos son extrusiones continuas incrustadas en suelo, techo y muros, con bocel más profundo, para evitar caras coplanares y z-fighting.
-- Cada lienzo usa `MeshBasicMaterial` con `toneMapped: false`, `fog: false` y textura sRGB: conserva el color del asset. El tamaño se deriva de la proporción intrínseca de la imagen (`getPaintingSize`), con marco de nogal y junquillo dorado.
-- Cámara adaptativa por relación de aspecto (`getStationPose`): en escritorio la obra queda a la izquierda y la ficha a la derecha (desplazamiento óptico `filmOffset`); en retrato la obra queda centrada arriba y la ficha es una hoja inferior desplazable.
-- Entradas: rueda (con espera entre pasos), gesto táctil vertical, flechas/PageUp/PageDown/Home/End/Escape, botones del pie, clic sobre una obra y enlace «Entrar en la galería». Los arcos interceptan el puntero para no seleccionar obras ocultas detrás de ellos; la ficha aísla sus propios gestos de desplazamiento.
-- El `Canvas` se importa dinámicamente en cliente, usa `frameloop="demand"` (solo renderiza durante el viaje de cámara) y está envuelto en un error boundary. La pérdida de contexto WebGL real deriva al modo estático.
+En El Atrio se gira con los botones visibles o con las flechas izquierda/derecha (90°), se entra con flecha arriba, Intro o pulsando el portal. En cada pasaje, la vista axial da paso a cuatro estaciones como máximo: una obra por crujía, alternando lados. Avanza con los botones, la rueda, flechas o gesto sobre la escena; Esc o «Volver al atrio» regresa al centro. Ocho crujías decorativas, arcos repetidos y niebla prolongan visualmente el pasillo sin inventar obras. La intro espera a «Entrar ahora» y termina mirando a Mi galería; con movimiento reducido las transiciones se aplican al instante. La selección de descubrimiento se mantiene durante el día local y rota a otro emparejamiento al día siguiente (o al regresar al Atrio si se cruza medianoche dentro de un pasaje). `?semilla=<entero>` fija una vista de prueba y permite barajar sin cambiar la selección cotidiana; `?q=<texto>` comparte la búsqueda local. Sin WebGL, la vista estática ofrece el mismo recorrido por estaciones, búsqueda y enlaces. También se puede elegir explícitamente con `/?vista=estatica`, sin inicializar el lienzo 3D.
+
+## Documentación
+
+- [Producto y roadmap](docs/PRODUCT.md): objetivos, requisitos, alcance y fases.
+- [Arquitectura](docs/ARCHITECTURE.md): componentes, flujo actual y servicios previstos.
+- [Modelo de datos](docs/DATA_MODEL.md): ER, restricciones, RLS y validaciones pendientes.
+- [Decisiones técnicas (ADR)](docs/DECISIONS.md): ruta guiada, corpus finito, profundidad espacial y evolución.
+
+**Stack actual:** Next.js App Router, TypeScript, React, React Three Fiber y Three.js. Datos y geometría en `src/data`, escenas en `src/components/hub/scene` y `src/components/exhibition/scene`. Materiales y texturas procedurales; imágenes locales del museo.
+
+**Futuro, no conectado:** API de búsqueda/curación, Supabase Auth, PostgreSQL y RLS, publicación por snapshots y hosting. La [migración inicial](supabase/migrations/0001_initial_schema.sql) y [.env.example](.env.example) son propuestas sin secretos; no se ha aplicado ni probado el esquema en una base real.
+
+## Verificación
+
+```bash
+npm exec -- next typegen
+npm run typecheck
+node scripts/test-camera.cjs
+node scripts/test-hub.cjs
+npm run build
+```
+
+La [CI](.github/workflows/ci.yml) ejecuta los comandos anteriores después de `npm ci`. Las dos suites son offline: la primera proyecta el encuadre de cuatro obras con Three.js en nueve viewports; la segunda comprueba geometría, navegación, selección/temas, estaciones y encuadre del Atrio en módulos puros.
+
+En revisiones anteriores de Terracota se comprobó con Chrome headless un build de producción a 1440×900, 1280×720, 390×844 y 360×800: carga, selección visible y oclusión por arcos, rueda, teclado, tacto, aislamiento de la ficha, URL y conservación del modo de vista, reducción de movimiento, fallback sin WebGL, catálogo y página 404. No se extrapolan estos resultados automáticamente a cada cambio del Atrio.
+
+La CI y las pruebas matemáticas no sustituyen una revisión visual ni una auditoría completa de accesibilidad. Antes de publicar: prueba en navegador, teclado y tacto real, pérdida de contexto, movimiento reducido y distintas relaciones de aspecto, y medición de rendimiento.
+
+**Roadmap y criterios de aceptación:** [issues del proyecto](https://github.com/Almejandro04/FRAME/issues).
 
 ## Obras y créditos
 
-Las imágenes de las cuatro obras se incluyen en `public/art/` como assets Open Access. Metadatos contrastados con la API pública de The Met el 28-12-2026 (`isPublicDomain: true` en las cuatro).
+Las imágenes de las cuatro obras están en [public/art](public/art) como assets Open Access. Los metadatos se contrastaron con la API pública de The Met el 28-12-2026 (`isPublicDomain: true` en las cuatro).
 
-| # | Obra | Artista | Fecha | N.º de inventario | Ficha |
-|---|---|---|---|---|---|
+| # | Obra | Artista | Fecha | Inventario | Ficha oficial |
+| --- | --- | --- | --- | --- | --- |
 | 01 | Wheat Field with Cypresses | Vincent van Gogh | 1889 | 1993.132 | [436535](https://www.metmuseum.org/art/collection/search/436535) |
 | 02 | Bouquet of Flowers in a Vase | Vincent van Gogh | 1890 | 1993.400.4 | [436525](https://www.metmuseum.org/art/collection/search/436525) |
 | 03 | Still Life with Apples and a Pot of Primroses | Paul Cézanne | ca. 1890 | 51.112.1 | [435882](https://www.metmuseum.org/art/collection/search/435882) |
 | 04 | L'Arlésienne: Madame Joseph-Michel Ginoux (Marie Julien, 1848–1911) | Vincent van Gogh | 1888–89 | 51.112.3 | [436529](https://www.metmuseum.org/art/collection/search/436529) |
 
-Crédito de las imágenes: The Metropolitan Museum of Art · Open Access (dominio público).
+Crédito de las imágenes: The Metropolitan Museum of Art · Open Access (dominio público). Detalles y créditos de adquisición en [works.ts](src/data/works.ts).
 
-## Verificación
-
-- `npm.cmd run typecheck` (`tsc --noEmit`).
-- `node scripts/test-camera.cjs`: 36 casos de proyección real con Three.js (4 obras × 9 tamaños de viewport); comprueba que cada lienzo queda dentro del encuadre y separado de la ficha.
-- `npm.cmd run build`: compilación de producción con rutas estáticas `/`, `/catalog`, `/exhibitions/demo`, `/studio`, `/_not-found` e `/icon.svg`.
-- QA automatizada con Chrome headless (CDP) sobre el build de producción, con WebGL2 por GPU: escritorio 1440×900 y 1280×720; móvil táctil 390×844 y 360×800; `prefers-reduced-motion: reduce` (corte directo y fotograma estable); sin WebGL (modo estático sin canvas).
-  - Comprobado: carga del recorrido, clic en obra visible, clic en arco que no selecciona obra oculta, teclado, rueda dentro y fuera de la ficha, ida y vuelta entre recorrido y lectura conservando estación y WebGL, URL `?vista`/`?obra`, hoja inferior móvil, gestos táctiles (avance, retroceso y aislamiento dentro de la ficha), obra 1 y obra 4 en móvil, página 404, catálogo con carga diferida y enlaces al Met, estudio sin formularios.
-
-Estas pruebas no son una certificación de accesibilidad ni sustituyen la comprobación en dispositivos reales.
-
-## Supabase: documentado, no aplicado
-
-- `.env.example` enumera las variables previstas (URL y claves de Supabase, URL pública, endpoints de Met y Art Institute) sin credenciales reales. No se ha creado `.env.local`.
-- `supabase/migrations/0001_initial_schema.sql` es una propuesta revisable: tablas `exhibitions`, `rooms`, `exhibition_artworks` y `exhibition_snapshots`; RLS donde el dueño solo edita/borra borradores; lectura pública únicamente de instantáneas de exposiciones publicadas; RPC `frame_publish_exhibition` y `frame_reopen_exhibition`; privilegios explícitos por tabla y función. No se ha aplicado ni validado contra una instancia real de PostgreSQL/Supabase.
-- No hay login, cuentas, editor ni persistencia remota; la aplicación no se conecta a ningún servicio externo.
-
-## Arquitectura
-
-Next.js App Router + TypeScript + React Three Fiber/Three.js. Datos y parámetros de sala en `src/data` (`works.ts`, `exhibitions.ts`, `terracotta.ts`), separados de la presentación, la arquitectura espacial (`src/components/exhibition/scene/`) y la navegación (`ExhibitionShell.tsx`). Las texturas y materiales de la sala son procedurales y deterministas; no hay assets externos adicionales.
-
-Alcance no incluido en este prototipo: pagos, autenticación, edición de exposiciones, publicación real, múltiples exposiciones simultáneas, internacionalización y despliegue. Las referencias de diseño locales no son necesarias para ejecutar el proyecto.
-
-
-Hallazgos de revisión integrados: cámara frontal adaptativa, ficha móvil desplazable, selección ocluida por arcos, aislamiento de gestos de lectura y conservación explícita del modo de vista. No es una aplicación final ni una certificación de accesibilidad.
+El producto es un prototipo de portafolio y no está afiliado al Met. No se incorporan obras sin verificar sus permisos.
