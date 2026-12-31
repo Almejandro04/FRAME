@@ -1,0 +1,254 @@
+{
+  "poolrooms": [
+    {
+      "provider": "met",
+      "id": "437460"
+    },
+    {
+      "provider": "cleveland",
+      "id": "136760"
+    },
+    {
+      "provider": "cleveland",
+      "id": "169767"
+    },
+    {
+      "provider": "cleveland",
+      "id": "141166"
+    },
+    {
+      "provider": "met",
+      "id": "438100"
+    },
+    {
+      "provider": "met",
+      "id": "438102"
+    },
+    {
+      "provider": "cleveland",
+      "id": "140441"
+    },
+    {
+      "provider": "cleveland",
+      "id": "136510"
+    },
+    {
+      "provider": "cleveland",
+      "id": "92844"
+    },
+    {
+      "provider": "cleveland",
+      "id": "147464"
+    }
+  ],
+  "blue-garden": [
+    {
+      "provider": "met",
+      "id": "437307"
+    },
+    {
+      "provider": "met",
+      "id": "436528"
+    },
+    {
+      "provider": "cleveland",
+      "id": "127953"
+    },
+    {
+      "provider": "cleveland",
+      "id": "130457"
+    },
+    {
+      "provider": "met",
+      "id": "436814"
+    },
+    {
+      "provider": "met",
+      "id": "437096"
+    },
+    {
+      "provider": "met",
+      "id": "437462"
+    },
+    {
+      "provider": "cleveland",
+      "id": "130391"
+    },
+    {
+      "provider": "cleveland",
+      "id": "149605"
+    },
+    {
+      "provider": "cleveland",
+      "id": "444412"
+    }
+  ],
+  "golden-field": [
+    {
+      "provider": "cleveland",
+      "id": "173542"
+    },
+    {
+      "provider": "cleveland",
+      "id": "118116"
+    },
+    {
+      "provider": "cleveland",
+      "id": "108806"
+    },
+    {
+      "provider": "cleveland",
+      "id": "148215"
+    },
+    {
+      "provider": "met",
+      "id": "436882"
+    },
+    {
+      "provider": "met",
+      "id": "437097"
+    },
+    {
+      "provider": "cleveland",
+      "id": "149422"
+    },
+    {
+      "provider": "cleveland",
+      "id": "106093"
+    },
+    {
+      "provider": "cleveland",
+      "id": "83462"
+    },
+    {
+      "provider": "cleveland",
+      "id": "146752"
+    }
+  ],
+  "violet-field": [
+    {
+      "provider": "cleveland",
+      "id": "132015"
+    },
+    {
+      "provider": "cleveland",
+      "id": "155097"
+    },
+    {
+      "provider": "cleveland",
+      "id": "147906"
+    },
+    {
+      "provider": "cleveland",
+      "id": "153729"
+    },
+    {
+      "provider": "met",
+      "id": "441933"
+    },
+    {
+      "provider": "met",
+      "id": "788905"
+    },
+    {
+      "provider": "met",
+      "id": "437979"
+    },
+    {
+      "provider": "met",
+      "id": "439343"
+    },
+    {
+      "provider": "met",
+      "id": "441769"
+    },
+    {
+      "provider": "cleveland",
+      "id": "160128"
+    }
+  ],
+  "prism-night": [
+    {
+      "provider": "cleveland",
+      "id": "164630"
+    },
+    {
+      "provider": "cleveland",
+      "id": "150088"
+    },
+    {
+      "provider": "met",
+      "id": "437088"
+    },
+    {
+      "provider": "met",
+      "id": "437190"
+    },
+    {
+      "provider": "met",
+      "id": "437189"
+    },
+    {
+      "provider": "cleveland",
+      "id": "140428"
+    },
+    {
+      "provider": "cleveland",
+      "id": "170888"
+    },
+    {
+      "provider": "cleveland",
+      "id": "147411"
+    },
+    {
+      "provider": "cleveland",
+      "id": "156792"
+    },
+    {
+      "provider": "cleveland",
+      "id": "170866"
+    }
+  ],
+  "cloud-room": [
+    {
+      "provider": "cleveland",
+      "id": "115050"
+    },
+    {
+      "provider": "cleveland",
+      "id": "143776"
+    },
+    {
+      "provider": "cleveland",
+      "id": "145987"
+    },
+    {
+      "provider": "cleveland",
+      "id": "140452"
+    },
+    {
+      "provider": "met",
+      "id": "441755"
+    },
+    {
+      "provider": "met",
+      "id": "438642"
+    },
+    {
+      "provider": "met",
+      "id": "438643"
+    },
+    {
+      "provider": "cleveland",
+      "id": "136950"
+    },
+    {
+      "provider": "cleveland",
+      "id": "84371"
+    },
+    {
+      "provider": "cleveland",
+      "id": "122644"
+    }
+  ]
+}
