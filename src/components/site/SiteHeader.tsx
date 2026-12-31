@@ -5,7 +5,7 @@ import styles from "./SiteChrome.module.css";
 type Section = "inicio" | "recorrido" | "catalogo" | "estudio";
 
 const NAV: readonly { key: Section; href: string; label: string }[] = [
-  { key: "recorrido", href: "/exhibitions/demo", label: "Recorrido" },
+  { key: "recorrido", href: "/", label: "Galería" },
   { key: "catalogo", href: "/catalog", label: "Catálogo" },
   { key: "estudio", href: "/studio", label: "Estudio" },
 ];

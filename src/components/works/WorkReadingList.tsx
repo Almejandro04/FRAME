@@ -93,7 +93,7 @@ export function WorkReadingList({ works, onOpenStation, anchorPrefix }: WorkRead
                   </button>
                 ) : (
                   <Link href={`/exhibitions/demo?obra=${station}`} className={styles.action}>
-                    Ver en el recorrido <span aria-hidden="true">→</span>
+                    Ver en la sala Terracota <span aria-hidden="true">→</span>
                   </Link>
                 )}
               </div>

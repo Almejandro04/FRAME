@@ -55,8 +55,7 @@ export default function StudioPage() {
           <p className={styles.lead}>
             FRAME se propone que cualquier persona pueda componer una exposición digital con obras
             en dominio público y publicarla como recorrido. Esta página describe ese horizonte y
-            deja claro qué existe hoy: únicamente la sala Terracota, el catálogo y la vista de
-            lectura.
+            deja claro qué existe hoy: el atrio, sus pasajes temáticos y el catálogo de obras local.
           </p>
           <p className={styles.status}>
             <span className={styles.statusDot} aria-hidden="true" />
@@ -131,8 +130,8 @@ export default function StudioPage() {
         </section>
 
         <div className={styles.actions}>
-          <Link href="/exhibitions/demo" className={styles.primary}>
-            Ver lo que ya funciona <span aria-hidden="true">→</span>
+          <Link href="/" className={styles.primary}>
+            Recorrer la galería <span aria-hidden="true">→</span>
           </Link>
           <Link href="/catalog" className={styles.secondary}>
             Explorar el catálogo

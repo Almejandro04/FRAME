@@ -155,38 +155,8 @@
   pointer-events: auto;
 }
 
-.atriumLabel {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  margin: 0;
-  padding-left: clamp(0.75rem, 1.4vw, 1.1rem);
-  border-left: 1px solid rgba(255, 240, 226, 0.32);
-  line-height: 1.25;
-  text-shadow: 0 1px 14px rgba(16, 11, 9, 0.45);
-}
 
-.atriumName {
-  overflow: hidden;
-  max-width: min(30vw, 320px);
-  color: #fff7ec;
-  font-family: var(--font-display);
-  font-size: clamp(1.08rem, 1.5vw, 1.34rem);
-  font-weight: 500;
-  letter-spacing: 0.01em;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
-.atriumSub {
-  margin-top: 0.12rem;
-  color: rgba(255, 240, 226, 0.72);
-  font-size: 0.59rem;
-  font-weight: 600;
-  letter-spacing: 0.18em;
-  text-transform: uppercase;
-  white-space: nowrap;
-}
 
 .topLinks {
   display: flex;
@@ -216,47 +186,8 @@
   color: #fff;
 }
 
-.topLinkExtra {
-  color: rgba(255, 240, 226, 0.6);
-  font-weight: 500;
-}
 
-/* Etiqueta de sala --------------------------------------------------------- */
 
-.roomLabel {
-  position: absolute;
-  top: clamp(4.5rem, 8.5vh, 5.6rem);
-  left: var(--page-x);
-  z-index: 4;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.55rem;
-  max-width: calc(100% - 2 * var(--page-x));
-  margin: 0;
-  padding: 0.38rem 0.75rem;
-  border: 1px solid rgba(255, 240, 226, 0.22);
-  border-radius: 1px;
-  background: rgba(28, 22, 19, 0.42);
-  color: rgba(255, 244, 232, 0.9);
-  font-size: 0.63rem;
-  font-weight: 600;
-  letter-spacing: 0.13em;
-  line-height: 1.4;
-  text-transform: uppercase;
-  white-space: nowrap;
-  pointer-events: none;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-}
-
-.roomLabelDot {
-  flex-shrink: 0;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #f2cfa5;
-  box-shadow: 0 0 0 3px rgba(242, 207, 165, 0.22);
-}
 
 /* Brújula de cuatro puertas ------------------------------------------------ */
 
@@ -343,7 +274,9 @@
 .intro {
   position: absolute;
   bottom: clamp(1.5rem, 7vh, 4.2rem);
-  left: var(--page-x);
+  left: 50%;
+  transform: translateX(-50%);
+  text-align: center;
   z-index: 5;
   width: min(31rem, calc(100% - 2 * var(--page-x)));
   padding: clamp(1.2rem, 2.4vw, 1.9rem);
@@ -383,7 +316,7 @@
 
 .introText {
   max-width: 26rem;
-  margin-bottom: 1.25rem;
+  margin: 0 auto 1.25rem;
   color: rgba(255, 243, 231, 0.82);
   font-size: 0.88rem;
   line-height: 1.65;
@@ -1304,14 +1237,6 @@
   }
 }
 
-/* Etiqueta de sala: solo cuando hay sitio junto a la brújula -------------- */
-
-@media (max-width: 1300px) {
-  .roomLabel {
-    display: none;
-  }
-}
-
 /* Portátil de poca altura -------------------------------------------------- */
 
 @media (max-height: 640px) and (min-width: 901px) and (min-aspect-ratio: 23/20) {
@@ -1373,31 +1298,15 @@
     font-size: 1.5rem;
   }
 
-  .atriumLabel {
-    padding-left: 0.75rem;
-  }
 
-  .atriumName {
-    max-width: 34vw;
-    font-size: 1.02rem;
-  }
 
-  .atriumSub {
-    display: none;
-  }
 
   .topLink {
     font-size: 0.63rem;
     letter-spacing: 0.08em;
   }
 
-  .topLinkExtra {
-    display: none;
-  }
 
-  .roomLabel {
-    display: none;
-  }
 
   .compass {
     top: 3.45rem;
@@ -1555,13 +1464,8 @@
 }
 
 @media (max-width: 390px) {
-  .atriumLabel {
-    display: none;
-  }
 
-  .atriumName {
-    max-width: 24vw;
-  }
+
 
   .dockDoor {
     max-width: 50vw;
@@ -1651,13 +1555,14 @@
 .workItem[data-active="true"] { border-left:2px solid #9e7548; padding-left:.4rem; }
 @media(max-width:900px){.stationNav{padding:.42rem 1rem;}.stationBtn,.viewWork{min-height:40px;}}
 
-/* A quiet title at the doorway: anchored over the free view, never over the panel. */
+/* The doorway title shares the camera’s optical axis (viewport center). */
 .corridorReveal {
   position: absolute;
   z-index: 4;
   top: clamp(5rem, 12vh, 8.7rem);
-  left: var(--page-x);
-  right: calc(var(--page-x) * 2 + clamp(300px, 31vw, 392px));
+  left: 50%;
+  width: min(44vw, 34rem, calc(100vw - 2 * (max(300px, min(392px, 31vw)) + var(--page-x) + .75rem)));
+  transform: translateX(-50%);
   display: grid;
   justify-items: center;
   gap: .32rem;
@@ -1670,11 +1575,11 @@
   animation: corridorRevealIn .95s cubic-bezier(.16,1,.3,1) both;
 }
 .corridorRevealPlace { font-size: .64rem; letter-spacing: .22em; text-transform: uppercase; font-weight: 600; }
-.corridorRevealTitle { margin: 0; font-family: var(--font-display); font-size: clamp(2rem, 4.7vw, 4.15rem); font-weight: 400; line-height: 1.05; text-wrap: balance; }
+.corridorRevealTitle { margin: 0; font-family: var(--font-display); font-size: clamp(1.8rem, 3.9vw, 4rem); font-weight: 400; line-height: 1.05; text-wrap: balance; }
 .corridorRevealRule { width: 3rem; height: 1px; margin-top: .3rem; background: rgba(255,248,236,.7); }
-@keyframes corridorRevealIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes corridorRevealIn { from { opacity: 0; translate: 0 8px; } to { opacity: 1; translate: 0 0; } }
 @media (max-width: 900px), (max-aspect-ratio: 23/20) {
-  .corridorReveal { top: clamp(3.4rem, 8.5vh, 5rem); right: 1rem; left: 1rem; padding: .55rem 0; }
+  .corridorReveal { top: clamp(3.4rem, 8.5vh, 5rem); width: calc(100% - 2rem); padding: .55rem 0; }
   .corridorRevealTitle { font-size: clamp(1.6rem, 7vw, 2.6rem); }
   .corridorRevealPlace { font-size: .58rem; }
 }
@@ -1700,3 +1605,64 @@
 .demoVisit:disabled{opacity:.48;cursor:default;}
 .demoVisit:focus-visible{outline:2px solid #216c91;outline-offset:3px;}
 @media(max-width:390px){.demoPicker{flex-wrap:wrap;gap:.35rem;}.demoPicker select{flex-basis:48%;}.demoVisit{flex:1;}}
+
+/* Corridor-specific surfaces: the same layout and controls, a distinct gallery material. */
+.panel {
+  --hub-paper: color-mix(in srgb, var(--hub-panel-tint), #ffffff 88%);
+  --panel-footer: color-mix(in srgb, var(--hub-panel-tint), #ffffff 81%);
+  --panel-border: color-mix(in srgb, var(--hub-ink), transparent 78%);
+  --panel-hover: color-mix(in srgb, var(--hub-accent), var(--hub-paper) 82%);
+  --panel-button: var(--hub-ink);
+  --panel-button-ink: var(--hub-paper);
+  --panel-frame: color-mix(in srgb, var(--hub-accent), var(--hub-ink) 50%);
+  --focus: var(--hub-accent-ink);
+  background: var(--hub-paper);
+  border-color: var(--panel-border);
+}
+.panel[data-atmosphere="poolrooms"] {
+  --hub-paper:#f9ecf3; --panel-footer:#e5f1ef; --hub-ink:#382438; --hub-ink-soft:#534153; --hub-ink-muted:#654e62; --hub-accent-ink:#743b5d;
+}
+.panel[data-atmosphere="blue-garden"] {
+  --hub-paper:#e9f4f0; --panel-footer:#d8e9e5; --hub-ink:#183b43; --hub-ink-soft:#2c5158; --hub-ink-muted:#3f6267; --hub-accent-ink:#155369;
+}
+.panel[data-atmosphere="golden-field"] {
+  --hub-paper:#fff2d8; --panel-footer:#f0e2be; --hub-ink:#462d15; --hub-ink-soft:#5f452b; --hub-ink-muted:#705233; --hub-accent-ink:#82511c;
+}
+.panel[data-atmosphere="violet-field"] {
+  --hub-paper:#f0e9fc; --panel-footer:#e4dbf5; --hub-ink:#33234c; --hub-ink-soft:#493761; --hub-ink-muted:#5e4b77; --hub-accent-ink:#654097;
+}
+.panel[data-atmosphere="prism-night"] {
+  --hub-paper:#222b45; --panel-footer:#303c5b; --hub-ink:#f5f3ff; --hub-ink-soft:#e1e5f4; --hub-ink-muted:#c6cde4; --hub-accent-ink:#bce9ef;
+  --hub-accent:#d5baef; --panel-frame:#596788; --panel-hover:#495875;
+}
+.panel[data-atmosphere="cloud-room"] {
+  --hub-paper:#fcedf4; --panel-footer:#e8eefb; --hub-ink:#4c2c46; --hub-ink-soft:#62405a; --hub-ink-muted:#775369; --hub-accent-ink:#87436f;
+}
+.panel :is(.panelHead,.worksHead,.workItem,.panelFoot,.stationNav,.demoBox,.workLink,.textLink,.backBtn,.stationBtn,.viewWork,.kbd,.chip,.searchInput,.emptyState) {
+  border-color: var(--panel-border);
+}
+.panel :is(.workArtist,.emptyText,.stationCounter,.backBtn,.viewWork,.stationBtn,.chip,.shuffleInline,.textLink,.kbd) { color:var(--hub-ink-soft); }
+.panel :is(.workMeta,.searchScope) { color:var(--hub-ink-muted); }
+.panel :is(.panelFoot,.stationNav) { background:var(--panel-footer); }
+.panel :is(.demoBox,.emptyState,.kbd,.searchInput) { background:var(--panel-footer); }
+.panel .searchInput::placeholder { color:var(--hub-ink-muted); }
+.panel :is(.primaryLink,.searchSubmit,.chip[data-active="true"]) {
+  color:var(--panel-button-ink);background:var(--panel-button);border-color:var(--panel-button);
+}
+.panel :is(.primaryLink,.searchSubmit):hover { filter:brightness(.92); }
+.panel :is(.backBtn,.viewWork,.stationBtn,.chip):hover:not(:disabled),.panel .viewWork[aria-current] {
+  color:var(--hub-ink);background:var(--panel-hover);
+}
+.panel :is(.shuffleInline,.textLink):hover {color:var(--hub-ink);border-color:currentColor;}
+.panel .chip[data-active="true"]:hover { color:var(--panel-button-ink);background:var(--panel-button); }
+.panel .workItem[data-active="true"] { border-left-color:var(--hub-accent); }
+.panel .workThumb { background:var(--panel-frame);box-shadow:inset 0 0 0 1px var(--panel-border),0 12px 22px -12px rgba(20,20,30,.5); }
+.panel .demoBox {border-left-color:var(--hub-accent);}
+.panel .panelScroll { scrollbar-color:var(--panel-border) transparent; }
+.panel :is(button,a,input):focus-visible { outline:2px solid var(--hub-accent-ink);outline-offset:2px; }
+.panel .shuffleInline { text-decoration-color:var(--hub-ink-muted); }
+.topLink { min-height:44px;display:inline-flex;align-items:center; }
+@media (max-width: 900px), (max-aspect-ratio: 23/20) {
+  .intro {left:0.75rem;right:0.75rem;transform:none;width:auto;margin-inline:auto;max-width:31rem;}
+  .topbar {padding-block:.35rem;}
+}

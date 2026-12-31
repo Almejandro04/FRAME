@@ -36,3 +36,7 @@ Pasajes de 143.2 m, sin portal luminoso terminal; niebla y fondo continuos, ritm
 - Sin descarga de las referencias ni librerías nuevas; geometría instanciada para reducir llamadas de dibujo. Mantener versión estática de cada tema y animación reducida.
 
 - QA: 36 casos de cámara + 658 del atrio + 5 tamaños de catálogo y 7 casos de selector; TypeScript y build. Visita WebGL de los seis ambientes, marco de Sol dorado, selector móvil 390x844, retorno a selección diaria (primera iteración) y consola sin errores observados. Revisión independiente de fuente Codex: corregidos control explícito Visitar y disposición de instancias GPU; sin bloqueos finales. Pendiente aprobación visual y prueba en móvil físico.
+
+### Pulido de interfaz
+
+La cabecera del atrio mantiene solo la marca, Catálogo y Estudio. El catálogo documenta las obras locales; Estudio describe la siguiente fase y no promete crear ni guardar galerías todavía. Las rutas originales de Terracota permanecen accesibles, pero no dominan la navegación del atrio. La presentación en el umbral y la introducción comparten el eje horizontal del visitante. El panel de obras adopta papel, tinta, controles y marcos de cada ambiente, con una variante oscura para Prisma nocturno y una base clara adaptativa para búsquedas y galería personal. La iluminación nocturna evita que la sombra solar del atrio aparezca sobre el suelo prismático.

@@ -429,7 +429,9 @@ export function Corridor({
   return (
     <group rotation={[0, rotation, 0]} userData={{ slot, theme: theme.id }}>
       {/* Suelo, techo, muros laterales y pared del fondo. */}
-      <mesh position={[0, -0.15, -CENTER]} material={materials.floor} receiveShadow>
+      {/* The nocturnal corridor uses its own artificial light; the atrium's
+          daylight shadow map must not project stray silhouettes onto its tiles. */}
+      <mesh position={[0, -0.15, -CENTER]} material={materials.floor} receiveShadow={theme.atmosphere !== "prism-night"}>
         <boxGeometry args={[HALF * 2 + 0.6, 0.3, LENGTH + 0.2]} />
       </mesh>
       <mesh position={[0, H + 0.15, -CENTER]} material={materials.ceiling} receiveShadow>
@@ -459,7 +461,7 @@ export function Corridor({
       </mesh>
 
       {/* Alfombra / bandeja de piedra con filetes dorados que guía la mirada. */}
-      <mesh position={[0, 0.012, -CENTER]} material={materials.runner} receiveShadow>
+      <mesh position={[0, 0.012, -CENTER]} material={materials.runner} receiveShadow={theme.atmosphere !== "prism-night"}>
         <boxGeometry args={[runnerW * 2, 0.024, LENGTH - 1.2]} />
       </mesh>
       {[-1, 1].map((sign) => (

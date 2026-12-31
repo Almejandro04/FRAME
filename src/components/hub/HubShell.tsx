@@ -664,31 +664,11 @@ export function HubShell() {
       {/* Cabecera */}
       <header className={styles.topbar}>
         <BrandMark className={styles.brand} dotClassName={styles.brandDot} />
-        <p className={styles.atriumLabel}>
-          <span className={styles.atriumName}>
-            {inCorridor && activeDoor ? activeTheme?.name : inRoom || phase === "entering" ? "El Atrio" : "El Atrio"}
-          </span>
-          <span className={styles.atriumSub}>
-            {inCorridor && activeDoor ? `Pasaje ${headingInfo(activeDoor.slot).cardinal}` : phase === "leaving" ? "Volviendo al Atrio" : phase === "entering" && activeDoor ? `Hacia ${headingInfo(activeDoor.slot).cardinal}` : "Cruce de cuatro galerías"}
-          </span>
-        </p>
         <nav className={styles.topLinks} aria-label="Enlaces de FRAME">
-          <Link href="/terracota" className={styles.topLink}>
-            Terracota <span className={styles.topLinkExtra}>/ 001</span>
-          </Link>
-          <Link href="/catalog" className={styles.topLink}>
-            Catálogo
-          </Link>
+          <Link href="/catalog" className={styles.topLink}>Catálogo</Link>
+          <Link href="/studio" className={styles.topLink}>Estudio</Link>
         </nav>
       </header>
-
-      {/* Etiqueta de sala (escritorio) */}
-      {inRoom ? (
-        <p className={styles.roomLabel} data-hub-ui>
-          <span className={styles.roomLabelDot} aria-hidden="true" />
-          Estás en el Atrio · Mirando al {facingCardinal}
-        </p>
-      ) : null}
 
       {/* Brújula de las cuatro puertas */}
       {inRoom ? (
@@ -768,7 +748,7 @@ export function HubShell() {
 
       {/* Panel del pasaje */}
       {inCorridor && activeDoor && activeTheme ? (
-        <aside className={styles.panel} aria-label={`Pasaje ${headingInfo(activeDoor.slot).cardinal}: ${activeTheme.name}`} data-hub-ui>
+        <aside className={styles.panel} data-atmosphere={activeTheme.atmosphere ?? "neutral"} aria-label={`Pasaje ${headingInfo(activeDoor.slot).cardinal}: ${activeTheme.name}`} data-hub-ui>
           <div className={styles.panelScroll}>
             <header className={styles.panelHead}>
               <p className={styles.panelKicker}>
@@ -789,10 +769,7 @@ export function HubShell() {
                 </p>
                 <div className={styles.demoLinks}>
                   <Link href="/studio" className={styles.primaryLink}>
-                    Ver el plan del estudio <span aria-hidden="true">→</span>
-                  </Link>
-                  <Link href="/exhibitions/demo" className={styles.textLink}>
-                    Abrir la sala original <ArrowUpRight />
+                    Conocer el estudio <span aria-hidden="true">→</span>
                   </Link>
                 </div>
               </div>
@@ -885,9 +862,6 @@ export function HubShell() {
                           <a href={work.source} target="_blank" rel="noopener noreferrer" className={styles.workLink}>
                             Ficha en The Met <ArrowUpRight />
                           </a>
-                          <Link href="/catalog" className={styles.workLink}>
-                            Catálogo FRAME
-                          </Link>
                         </p>
                       </div>
                     </li>
