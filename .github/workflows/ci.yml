@@ -34,5 +34,39 @@ jobs:
         run: node scripts/test-hub.cjs
       - name: Museum catalog (offline)
         run: node scripts/test-catalog.cjs
+      - name: Studio draft (offline)
+        run: node scripts/test-studio.cjs
+      - name: Studio API validation (offline)
+        run: node scripts/test-studio-api.cjs
+      - name: Studio canonical seed (offline)
+        run: node scripts/test-studio-seed.cjs
       - name: Production build
         run: npm run build
+
+  sql-studio:
+    name: PostgreSQL private drafts (isolated)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: frame_ci
+          POSTGRES_PASSWORD: frame_ci_disposable
+          POSTGRES_DB: frame_ci
+        options: >-
+          --health-cmd "pg_isready -U frame_ci -d frame_ci"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Migrate and test temporary database
+        env:
+          PG_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker exec -i "$PG_CONTAINER" psql -U frame_ci -d frame_ci -v ON_ERROR_STOP=1 < supabase/tests/bootstrap-local.sql
+          docker exec -i "$PG_CONTAINER" psql -U frame_ci -d frame_ci -v ON_ERROR_STOP=1 < supabase/migrations/0001_initial_schema.sql
+          docker exec -i "$PG_CONTAINER" psql -U frame_ci -d frame_ci -v ON_ERROR_STOP=1 < supabase/migrations/0002_personal_studio.sql
+          docker exec -i "$PG_CONTAINER" psql -U frame_ci -d frame_ci -v ON_ERROR_STOP=1 < supabase/tests/studio.sql

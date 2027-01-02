@@ -3,8 +3,11 @@
 ## Verificación offline
 
 - `node scripts/test-camera.cjs`: 36 casos de proyección de Terracota.
-- `node scripts/test-hub.cjs`: 531 casos de navegación, estaciones, temas, geometría, encuadre, respaldo y foco.
+- `node scripts/test-hub.cjs`: casos de navegación, estaciones, temas, geometría, encuadre, respaldo y foco (ampliado con catálogo y ambientes).
+- `node scripts/test-catalog.cjs`, `node scripts/test-studio.cjs` y `node scripts/test-studio-api.cjs`: catálogo verificado, borrador del Estudio y validación offline de su API/cuenta (sin credenciales).
 - `npm run typecheck` y `npm run build`: correctos.
+
+> Nota de estado: esta página conserva el recorrido de regresión histórico del motor (#2). En la rama actual, Mi galería parte vacía sin borrador guardado y muestra las obras del borrador guardado (local de invitado o remoto verificado si hay cuenta configurada) cuando existe; el catálogo ya no se limita a cuatro obras. La vista previa directa se abre con `/?mi-galeria=1` (o `/?mi-galeria=1&vista=estatica`).
 
 ## Recorrido manual de regresión
 
@@ -18,3 +21,10 @@
 Comprobado en Chrome con el build de producción local del 30-12-2026; las comprobaciones de móvil usaron viewport emulado. El contexto WebGL perdido y la preferencia de movimiento reducido tienen pruebas del modelo de fase; aún corresponde comprobar la pérdida de contexto física y el tacto en dispositivo real antes de publicar (#6). No es una auditoría completa de rendimiento o accesibilidad.
 
 El catálogo sigue limitado a cuatro obras verificadas. La ampliación corresponde al #4; los cambios de dirección artística al #3. La integración en main requiere confirmar CI.
+
+## Estudio #5 — validación del 1 de enero de 2027
+
+- Sin cuenta, Chrome 1440 × 900 y 390 × 844: selección, orden, guardado y recarga, previsualización estática y Canvas 3D (sin errores JS); el ensayo de 360 × 800 comprobó ausencia de desbordamiento.
+- PostgreSQL 18 aislado: migraciones 0001 y 0002 desde cero; 64 metadatos canónicos exactos, A/B/anon, límite, identidad, entradas manipuladas, escritura directa denegada y conflicto. Dos conexiones reales a esa instancia intentaron guardar la misma revisión: un éxito, un conflicto; no se publicó nada.
+- Las rutas de sesión y borrador se probaron sin configuración de Supabase (200 modo invitado, 503 en servicios no configurados, 403 en origen incorrecto); las pruebas de cuenta remota de interfaz usan respuestas simuladas y no sustituyen cuenta/token/PostgREST real.
+- Pendiente: crear/conectar un proyecto Supabase, verificar registro, confirmación, renovación, aislamiento A/B real y resolución de conflictos en navegador autenticado. Validación en teléfono físico y publicación corresponden a #6.

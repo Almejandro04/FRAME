@@ -1,83 +1,28 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="710" viewBox="0 0 1200 710" role="img" aria-labelledby="title desc">
-  <title id="title">FRAME · Arquitectura actual y prevista</title>
-  <desc id="desc">Navegador con Next.js, TypeScript, R3F, Three.js y datos locales. La futura API de servidor se conectará a Met y Supabase Auth y PostgreSQL con RLS. Los servicios aún no están conectados.</desc>
-  <defs>
-    <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10Z" fill="#536963"/>
-    </marker>
-    <marker id="future-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M0 0 L10 5 L0 10Z" fill="#934a3b"/>
-    </marker>
-    <style>
-      text{font-family:Arial,Helvetica,sans-serif;fill:#27342f}
-      .heading{font-size:24px;font-weight:700;letter-spacing:.2px}.subtitle{font-size:15px;fill:#455a52}
-      .label{font-size:17px;font-weight:700}.body{font-size:15px;fill:#40524b}
-      .micro{font-size:13px;font-weight:700;letter-spacing:1.1px}
-      .lane{fill:#fcfaf4;stroke:#c6bdab;stroke-width:1.5}
-      .actual{fill:#eff3e8;stroke:#637867;stroke-width:1.6}
-      .future{fill:#fff1e9;stroke:#ba7666;stroke-width:1.6}
-      .actualLine{fill:none;stroke:#536963;stroke-width:1.8;marker-end:url(#arrow)}
-      .futureLine{fill:none;stroke:#934a3b;stroke-width:1.8;stroke-dasharray:6 5;marker-end:url(#future-arrow)}
-    </style>
-  </defs>
-  <rect width="1200" height="710" rx="16" fill="#f4efe5"/>
-  <text x="44" y="56" class="heading" style="font-size:30px">FRAME / Arquitectura del sistema</text>
-  <text x="44" y="83" class="subtitle">Dos etapas: experiencia pública local y futuro estudio de curación</text>
-  <rect x="44" y="112" width="640" height="522" rx="12" class="lane"/>
-  <rect x="706" y="112" width="450" height="522" rx="12" class="lane" stroke-dasharray="7 4"/>
-  <text x="68" y="147" class="micro" fill="#536963">01 · DISPONIBLE EN EL PROTOTIPO</text>
-  <text x="730" y="147" class="micro" fill="#934a3b">02 · PREVISTO / SIN CONEXIÓN</text>
-  <rect x="68" y="167" width="592" height="88" rx="8" class="actual"/>
-  <text x="86" y="193" class="label">Navegador · Next.js App Router + TypeScript</text>
-  <text x="86" y="217" class="body">Atrio, Terracota, catálogo, lectura y fichas</text>
-  <text x="86" y="238" class="body">HTML accesible + Canvas 3D en cliente cuando WebGL está disponible</text>
-  <path d="M364 255 V275 H209 V298" class="actualLine"/>
-  <path d="M364 255 V275 H518 V298" class="actualLine"/>
-  <rect x="68" y="298" width="282" height="109" rx="8" class="actual"/>
-  <text x="86" y="325" class="label">Motor espacial</text>
-  <text x="86" y="350" class="body">R3F + Three.js</text>
-  <text x="86" y="372" class="body">Arquitectura procedural</text>
-  <text x="86" y="394" class="body">Cámara y render 3D</text>
-  <rect x="378" y="298" width="282" height="109" rx="8" class="actual"/>
-  <text x="396" y="325" class="label">Estado y alternativas</text>
-  <text x="396" y="350" class="body">Navegación, temas y cámara pura</text>
-  <text x="396" y="372" class="body">Lectura + fallback HTML/SVG</text>
-  <text x="396" y="394" class="body">Mismo contenido local</text>
-  <path d="M209 407 V429 H364 V454" class="actualLine"/>
-  <path d="M518 407 V429 H364" fill="none" stroke="#536963" stroke-width="1.8"/>
-  <rect x="68" y="454" width="592" height="81" rx="8" class="actual"/>
-  <text x="86" y="482" class="label">Datos estáticos y assets en repositorio</text>
-  <text x="86" y="507" class="body">src/data · public/art · 4 obras Open Access de The Met</text>
-  <rect x="68" y="554" width="592" height="53" rx="8" fill="#e7e6dc" stroke="#b8beac"/>
-  <text x="86" y="576" class="label" style="font-size:15px">CI · npm ci → TypeScript → suites offline → build</text>
-  <text x="86" y="594" class="body" style="font-size:13px">No requiere red del museo ni credenciales de BD durante las pruebas</text>
-  <rect x="730" y="167" width="402" height="88" rx="8" class="future"/>
-  <text x="748" y="193" class="label">API de servidor (Route Handlers)</text>
-  <text x="748" y="217" class="body">Validación, catálogo, edición y publicación</text>
-  <text x="748" y="238" class="body">Caché, paginación y errores</text>
-  <path d="M660 210 H730" class="futureLine"/>
-  <path d="M931 255 V279 H824 V298" class="futureLine"/>
-  <path d="M931 255 V279 H1038 V298" class="futureLine"/>
-  <rect x="730" y="298" width="187" height="109" rx="8" class="future"/>
-  <text x="747" y="325" class="label">API del Met</text>
-  <text x="747" y="350" class="body">Catálogo remoto</text>
-  <text x="747" y="372" class="body">Arte Open Access</text>
-  <text x="747" y="394" class="body">Metadatos y fuente</text>
-  <rect x="944" y="298" width="188" height="109" rx="8" class="future"/>
-  <text x="961" y="325" class="label">Supabase Auth</text>
-  <text x="961" y="350" class="body">Sesión de curador</text>
-  <text x="961" y="372" class="body">Identidad y roles</text>
-  <text x="961" y="394" class="body">Sin claves privadas en UI</text>
-  <path d="M1038 407 V429 H931 V454" class="futureLine"/>
-  <rect x="730" y="454" width="402" height="111" rx="8" class="future"/>
-  <text x="748" y="482" class="label">PostgreSQL · RLS + RPC</text>
-  <text x="748" y="507" class="body">Exposiciones · salas · obras · snapshots</text>
-  <text x="748" y="529" class="body">Borradores propios; lectura pública bajo políticas</text>
-  <text x="748" y="550" class="body">Migración SQL de propuesta, no aplicada</text>
-  <text x="730" y="596" class="subtitle">Hosting Next.js · previsto, no desplegado</text>
-  <line x1="44" y1="662" x2="76" y2="662" stroke="#536963" stroke-width="2"/>
-  <text x="87" y="667" class="body">Flujo actual</text>
-  <line x1="218" y1="662" x2="250" y2="662" stroke="#934a3b" stroke-width="2" stroke-dasharray="6 5"/>
-  <text x="261" y="667" class="body">Integración futura</text>
-  <text x="1156" y="667" text-anchor="end" class="micro" fill="#536963">PROTOTIPO / NO PRODUCCIÓN</text>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="740" viewBox="0 0 1200 740" role="img" aria-labelledby="title desc">
+<title id="title">FRAME · Arquitectura de visita y Estudio</title>
+<desc id="desc">Cliente Next.js con atrio, catálogo y Estudio, motor Three.js, persistencia local de invitado; rutas de museo y API privada de Estudio. Supabase Auth y PostgreSQL están preparados, pendientes de configurar y validar en una instancia real. Publicación posterior.</desc>
+<defs><marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#526c60"/></marker><marker id="b" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#a26d58"/></marker></defs>
+<style>text{font-family:Arial,Helvetica,sans-serif;fill:#26322d}.title{font-size:29px;font-weight:700}.sub{font-size:15px;fill:#4d5d54}.lane{fill:#fffdf8;stroke:#c8c4b7;stroke-width:1.5}.box{fill:#eff3ec;stroke:#647e6f;stroke-width:1.5}.pending{fill:#fff4ec;stroke:#b17b62;stroke-width:1.5;stroke-dasharray:6 4}.h{font-size:17px;font-weight:700}.t{font-size:14px;fill:#40534a}.k{font-size:13px;font-weight:700;letter-spacing:1.3px;fill:#576b60}.line{fill:none;stroke:#526c60;stroke-width:1.8;marker-end:url(#a)}.later{fill:none;stroke:#a26d58;stroke-width:1.8;stroke-dasharray:6 5;marker-end:url(#b)}</style>
+<rect width="1200" height="740" rx="14" fill="#f5f1e8"/>
+<text x="40" y="53" class="title">FRAME / Arquitectura del sistema</text><text x="40" y="79" class="sub">Una aplicación Next.js · visita 3D y curación personal privada</text>
+<rect x="40" y="110" width="350" height="544" rx="10" class="lane"/><rect x="410" y="110" width="350" height="544" rx="10" class="lane"/><rect x="780" y="110" width="380" height="544" rx="10" class="lane"/>
+<text x="60" y="142" class="k">01 · CLIENTE</text><text x="430" y="142" class="k">02 · SERVIDOR NEXT.JS</text><text x="800" y="142" class="k">03 · DATOS Y SERVICIOS</text>
+<rect x="60" y="164" width="310" height="87" rx="6" class="box"/><text x="76" y="191" class="h">Atrio y catálogo</text><text x="76" y="215" class="t">Cuatro portales y descubrimiento diario</text><text x="76" y="236" class="t">Fichas, búsqueda y respaldo estático</text>
+<rect x="60" y="271" width="310" height="100" rx="6" class="box"/><text x="76" y="298" class="h">Estudio personal</text><text x="76" y="322" class="t">Seleccionar, ordenar hasta 12 obras</text><text x="76" y="344" class="t">Guardar borrador y previsualizar</text><text x="76" y="362" class="t">Identidad cromática por galería</text>
+<path d="M215 251 V271" class="line"/><path d="M215 371 V391" class="line"/>
+<rect x="60" y="391" width="310" height="87" rx="6" class="box"/><text x="76" y="418" class="h">Motor espacial compartido</text><text x="76" y="442" class="t">React Three Fiber · Three.js</text><text x="76" y="462" class="t">Geometría, cámara, HTML/SVG sin WebGL</text>
+<path d="M215 478 V498" class="line"/>
+<rect x="60" y="498" width="310" height="91" rx="6" class="box"/><text x="76" y="526" class="h">Modo invitado</text><text x="76" y="550" class="t">localStorage versionado · solo IDs</text><text x="76" y="570" class="t">No hay cuenta ni sincronización aquí</text>
+<rect x="430" y="164" width="310" height="112" rx="6" class="box"/><text x="446" y="191" class="h">API de museo</text><text x="446" y="215" class="t">/api/catalog · /api/artwork-image</text><text x="446" y="237" class="t">Licencias, paginación, allowlist, caché</text><text x="446" y="258" class="t">Respaldo local si falla un proveedor</text>
+<path d="M370 207 H430" class="line"/><path d="M740 207 H800" class="line"/>
+<rect x="800" y="164" width="340" height="112" rx="6" class="box"/><text x="816" y="191" class="h">The Met + Cleveland</text><text x="816" y="215" class="t">API de colecciones Open Access</text><text x="816" y="237" class="t">64 obras verificadas en repositorio</text><text x="816" y="258" class="t">Metadatos y colores precalculados</text>
+<rect x="430" y="296" width="310" height="112" rx="6" class="box"/><text x="446" y="323" class="h">API privada de Estudio</text><text x="446" y="347" class="t">/api/studio/session · /api/studio</text><text x="446" y="369" class="t">Cookie de sesión y usuario verificado</text><text x="446" y="390" class="t">Esquemas estrictos · no-store</text>
+<path d="M370 330 H430" class="line"/><path d="M740 330 H800" class="later"/>
+<rect x="800" y="296" width="340" height="112" rx="6" class="pending"/><text x="816" y="323" class="h">Supabase Auth</text><text x="816" y="347" class="t">Registro, confirmación e inicio de sesión</text><text x="816" y="369" class="t">Integración preparada; falta configurar</text><text x="816" y="390" class="t">URL y clave pública, nunca service role</text>
+<path d="M970 408 V428" class="later"/>
+<rect x="800" y="428" width="340" height="120" rx="6" class="pending"/><text x="816" y="455" class="h">PostgreSQL · RLS + RPC</text><text x="816" y="479" class="t">Borradores propios, guardados atómicos</text><text x="816" y="501" class="t">Catálogo canónico, revisión y límite</text><text x="816" y="522" class="t">SQL probado en instancia local aislada</text><text x="816" y="540" class="t">Pendiente prueba Supabase real</text>
+<rect x="430" y="428" width="310" height="120" rx="6" class="box"/><text x="446" y="455" class="h">Validación y CI</text><text x="446" y="479" class="t">TypeScript, pruebas offline y build</text><text x="446" y="501" class="t">Catálogo canónico y aislamiento SQL</text><text x="446" y="522" class="t">QA Chrome y viewport por separado</text>
+<path d="M740 488 H800" class="later"/>
+<rect x="430" y="568" width="710" height="65" rx="6" class="pending"/><text x="446" y="593" class="h">Próxima fase · publicación (#6)</text><text x="446" y="616" class="t">Instantáneas de solo lectura · enlaces públicos · despliegue · auditoría final</text>
+<line x1="40" y1="689" x2="76" y2="689" stroke="#526c60" stroke-width="2"/><text x="85" y="694" class="t">Código disponible</text><line x1="255" y1="689" x2="291" y2="689" stroke="#a26d58" stroke-width="2" stroke-dasharray="6 5"/><text x="301" y="694" class="t">Conexión pendiente / fase posterior</text><text x="1156" y="694" class="k" text-anchor="end">PROTOTIPO · NO PRODUCCIÓN</text>
 </svg>
