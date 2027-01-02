@@ -29,6 +29,10 @@ import {
 } from "@/data/hubThemes";
 import { allowsStationShortcut, beginIntro, completeRise, recoverPhaseAfterContextLoss, resolveRenderMode, type HubPhase } from "@/data/hubState";
 import { clampStation } from "@/data/hubBays";
+import { getStationLabelAnchor } from "@/data/hubCamera";
+import type { Artwork } from "@/data/works";
+import { useMuseumResults } from "@/components/catalog/useMuseumResults";
+import { CATALOG_WORKS } from "@/data/catalog";
 import { hasWebGL } from "@/lib/webgl";
 import { SceneBoundary } from "@/components/exhibition/SceneBoundary";
 import { HubFallback } from "./HubFallback";
@@ -123,6 +127,18 @@ function facingDoorName(door: HubDoor): string {
   return doorLabelFor(door);
 }
 
+function ArtworkLabel({work, className, atmosphere, style}: {
+  readonly work: Artwork; readonly className: string; readonly atmosphere: string; readonly style?: CSSProperties;
+}) {
+  return <article className={className} data-atmosphere={atmosphere} style={style} aria-label={`Ficha de ${work.title}`} data-hub-ui>
+    <h2 className={styles.labelTitle}>{work.title}</h2>
+    <p className={styles.labelArtist}>{work.artist} <span>· {work.date}</span></p>
+    <p className={styles.labelMeta}>{work.medium} · {work.accessionNumber}</p>
+    <p className={styles.labelMeta}>{work.museum} · CC0</p>
+    <a className={styles.labelLink} href={work.source} target="_blank" rel="noopener noreferrer">Ficha del museo <ArrowUpRight /></a>
+  </article>;
+}
+
 function countLabel(count: number): string {
   return count === 1 ? "1 obra" : `${count} obras`;
 }
@@ -139,6 +155,10 @@ export function HubShell() {
   const [phase, setPhase] = useState<HubPhase>("intro");
   const [heading, setHeading] = useState<Heading>(0);
   const [station, setStation] = useState(0);
+  const [settledStation, setSettledStation] = useState(0);
+  const [mobileListOpen, setMobileListOpen] = useState(false);
+  const [viewport, setViewport] = useState({width: 1366, height: 768});
+  const onStationSettled = useCallback((value: number) => setSettledStation(value), []);
   const stationRef = useRef(0);
   const lastWheel = useRef(0);
   const [activeSlot, setActiveSlot] = useState<DoorSlot | null>(null);
@@ -148,6 +168,8 @@ export function HubShell() {
   const [demoChoice, setDemoChoice] = useState("");
   const [searchDraft, setSearchDraft] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
+  const [searchPage,setSearchPage]=useState(1);
+  const [searchRevision,setSearchRevision]=useState(0);
   const [announcement, setAnnouncement] = useState("");
 
   const phaseRef = useRef<HubPhase>("intro");
@@ -157,13 +179,27 @@ export function HubShell() {
   const reducedMotionRef = useRef(false);
   const glStateRef = useRef<GlState>("ok");
   const stageRef = useRef<HTMLElement>(null);
+  const listToggleRef = useRef<HTMLButtonElement>(null);
+  const panelScrollRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage || !booted) return;
+    const resize = () => setViewport({width: stage.clientWidth, height: stage.clientHeight});
+    resize();
+    const observer = new ResizeObserver(resize);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, [booted]);
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const [rotating, setRotating] = useState(false);
   const rotatingRef = useRef(false);
   const finishTurn = useCallback(() => { rotatingRef.current = false; setRotating(false); }, []);
   const previousFocusPhase = useRef<HubPhase>("intro");
 
-  const doors = useMemo(() => buildHubDoors(discoverySeed, appliedQuery), [appliedQuery, discoverySeed]);
+  const museumSearch=useMuseumResults(appliedQuery,searchPage,"all",activeSlot===3,searchRevision);
+  const loadingSearchRef=useRef(false);
+  loadingSearchRef.current=museumSearch.loading;
+  const doors = useMemo(() => buildHubDoors(discoverySeed, appliedQuery, museumSearch.data.works), [appliedQuery, discoverySeed, museumSearch.data.works]);
 
   phaseRef.current = phase;
   headingRef.current = heading;
@@ -285,20 +321,30 @@ export function HubShell() {
   );
 
   const selectStation = useCallback((value: number) => {
-    if (phaseRef.current !== "corridor" || activeSlotRef.current === null) return;
+    if (phaseRef.current !== "corridor" || activeSlotRef.current === null || (activeSlotRef.current===3&&loadingSearchRef.current)) return;
     const door = doorsRef.current[activeSlotRef.current];
     if (!door) return;
     const next = clampStation(value, getThemeWorks(door.theme).length);
+    if (next !== stationRef.current) {
+      setSettledStation(0);
+      setMobileListOpen(false);
+      if (window.matchMedia("(max-width: 900px), (max-aspect-ratio: 23/20)").matches &&
+          document.activeElement?.closest("[data-work-row]")) {
+        requestAnimationFrame(() => listToggleRef.current?.focus({preventScroll:true}));
+      }
+    }
     stationRef.current = next;
     setStation(next);
   }, []);
   const stepStation = useCallback((delta: number) => selectStation(stationRef.current + delta), [selectStation]);
-  const resetStation = useCallback(() => {stationRef.current = 0; setStation(0);}, []);
+  const resetStation = useCallback(() => {stationRef.current = 0; setStation(0); setSettledStation(0); setMobileListOpen(false);}, []);
 
   const applySearch = useCallback((raw: string) => {
     const clean = raw.slice(0, 80);
     resetStation();
     setSearchDraft(clean);
+    setSearchPage(1);
+    setSearchRevision(r=>r+1);
     setAppliedQuery(clean.trim());
   }, [resetStation]);
 
@@ -352,6 +398,7 @@ export function HubShell() {
   }, [commitPhase]);
 
   const reshuffle = useCallback(() => {
+    if (phaseRef.current !== "room" || rotatingRef.current) return;
     resetStation();
     setDiscoverySeed((current) => nextDiscoverySeed(current || 0x1a2b3c4d));
   }, [resetStation]);
@@ -544,7 +591,7 @@ export function HubShell() {
     const card = headingInfo(activeSlot).cardinal;
     if (works.length === 0) {
       setAnnouncement(
-        `Pasaje ${card}, ${door.theme.name}. Sin resultados en el catálogo local para la búsqueda.`,
+        `Pasaje ${card}, ${door.theme.name}. Sin resultados para la búsqueda.`,
       );
     } else if (station > 0 && works[station-1]) {
       setAnnouncement(`Obra ${station} de ${works.length}: ${works[station-1].title}, ${works[station-1].artist}.`);
@@ -574,6 +621,19 @@ export function HubShell() {
   const activeDoor = activeSlot !== null ? doors[activeSlot] : null;
   const activeTheme = activeDoor?.theme ?? null;
   const activeWorks = useMemo(() => (activeTheme ? getThemeWorks(activeTheme) : []), [activeTheme]);
+  const selectedWork = station > 0 ? activeWorks[station-1] : undefined;
+  const visibleWork = selectedWork && (glState !== "ok" || reducedMotion || station === settledStation) ? selectedWork : undefined;
+  const labelAnchor = getStationLabelAnchor(activeWorks, viewport, station);
+  useEffect(() => {
+    if (station < 1 || phase !== "corridor") return;
+    const panel = panelScrollRef.current;
+    if (panel && !mobileListOpen && window.matchMedia("(max-width: 900px), (max-aspect-ratio: 23/20)").matches) { panel.scrollTop = 0; return; }
+    const row = panel?.querySelector<HTMLElement>('[data-active="true"][data-work-row]');
+    if (!panel || !row || !row.offsetHeight) return;
+    const box = panel.getBoundingClientRect(), item = row.getBoundingClientRect();
+    if (item.top < box.top) panel.scrollTop += item.top - box.top;
+    else if (item.bottom > box.bottom) panel.scrollTop += item.bottom - box.bottom;
+  }, [station, phase, mobileListOpen, settledStation]);
   const accentTheme = phase === "corridor" && activeDoor ? activeDoor.theme : facingDoor.theme;
 
   const gridStyle = {
@@ -639,6 +699,7 @@ export function HubShell() {
               onIntroDone={handleIntroDone}
               onTurnDone={finishTurn}
               onArrive={handleArrive}
+                onStationSettled={onStationSettled}
               onSelectSlot={handleSelectSlot}
               onReady={handleSceneReady}
               onFailure={handleSceneFailure}
@@ -709,8 +770,7 @@ export function HubShell() {
             Una pausa <em>bajo el lucernario.</em>
           </p>
           <p className={styles.introText}>
-            Cuatro galerías se abren en torno a este patio de piedra y bronce. Cuando estés listo,
-            incorpórate y descubre Mi galería.
+            Cuatro caminos nacen bajo la luz del lucernario. Cada uno guarda una manera distinta de mirar. Cuando estés listo, incorpórate y descubre Mi galería.
           </p>
           <button type="button" className={styles.introBtn} onClick={finishIntro} data-hub-ui>
             Entrar ahora
@@ -746,17 +806,26 @@ export function HubShell() {
         </div>
       ) : null}
 
+      {inCorridor && visibleWork && activeTheme && labelAnchor ? (
+        <ArtworkLabel key={visibleWork.id} work={visibleWork} atmosphere={activeTheme.atmosphere ?? "neutral"}
+          className={`${styles.wallLabel} ${styles.artLabel}`}
+          style={{"--label-x": `${labelAnchor.x}px`, "--label-y": `${labelAnchor.y}px`} as CSSProperties} />
+      ) : null}
+
       {/* Panel del pasaje */}
       {inCorridor && activeDoor && activeTheme ? (
-        <aside className={styles.panel} data-atmosphere={activeTheme.atmosphere ?? "neutral"} aria-label={`Pasaje ${headingInfo(activeDoor.slot).cardinal}: ${activeTheme.name}`} data-hub-ui>
-          <div className={styles.panelScroll}>
+        <aside className={styles.panel} data-atmosphere={activeTheme.atmosphere ?? "neutral"} data-has-station={station > 0} data-list-open={mobileListOpen} aria-label={`Pasaje ${headingInfo(activeDoor.slot).cardinal}: ${activeTheme.name}`} data-hub-ui>
+          <div className={styles.panelScroll} ref={panelScrollRef}>
+            {station > 0 && <>
+              {visibleWork && <ArtworkLabel key={visibleWork.id} work={visibleWork} atmosphere={activeTheme.atmosphere ?? "neutral"} className={`${styles.mobileLabel} ${styles.artLabel}`} />}
+              <button ref={listToggleRef} className={styles.mobileListToggle} type="button" aria-expanded={mobileListOpen} aria-controls="hub-works-list" onClick={()=>setMobileListOpen(open=>!open)}>
+                {mobileListOpen ? "Ocultar obras" : `Ver las ${activeWorks.length} obras`} <span aria-hidden="true">{mobileListOpen ? "−" : "+"}</span>
+              </button>
+            </>}
             <header className={styles.panelHead}>
-              <p className={styles.panelKicker}>
-                {activeDoor.theme.kicker}
-              </p>
               <h2 className={styles.panelTitle} tabIndex={-1} data-hub-corridor-title>{activeTheme.name}</h2>
               <p className={styles.panelDoor}>
-                Puerta {headingInfo(activeDoor.slot).cardinal} · {activeDoor.slot === 0 ? "Mi galería" : activeDoor.slot === 3 ? "Buscar" : "Descubrimiento"}
+                Puerta {headingInfo(activeDoor.slot).cardinal} · {activeDoor.slot === 0 ? "Galería personal" : activeDoor.slot === 3 ? "Búsqueda personalizada" : "Descubrimiento de hoy"}
               </p>
               <p className={styles.panelText}>{activeTheme.description}</p>
             </header>
@@ -765,7 +834,7 @@ export function HubShell() {
               <div className={styles.demoBox}>
                 <p className={styles.demoTag}>Demostración local</p>
                 <p className={styles.demoText}>
-                  Una muestra del espacio blanco adaptable a los colores del arte. No hay cuentas, inicio de sesión ni guardado de cambios.
+                  Un primer vistazo al espacio que tomará los colores de tus obras. Por ahora, es una demostración sin cuentas ni guardado.
                 </p>
                 <div className={styles.demoLinks}>
                   <Link href="/studio" className={styles.primaryLink}>
@@ -779,7 +848,7 @@ export function HubShell() {
               <div className={styles.searchBox}>
                 <form className={styles.searchForm} role="search" onSubmit={submitPanelSearch}>
                   <label htmlFor="hub-search-panel" className={styles.searchLabel}>
-                    Buscar en el catálogo local
+                    Buscar en los museos
                   </label>
                   <div className={styles.searchRow}>
                     <input
@@ -816,9 +885,14 @@ export function HubShell() {
                   })}
                 </div>
                 <p className={styles.searchScope}>
-                  Solo entre las 4 obras verificadas de este prototipo. El catálogo aún no está
-                  conectado en vivo a ningún museo.
+                  {museumSearch.loading?"Consultando The Met y Cleveland…":museumSearch.data.source==="museum"?"Obras verificadas de las fuentes de museo disponibles.":`${CATALOG_WORKS.length} obras verificadas disponibles sin conexión.`}
                 </p>
+                {!museumSearch.loading&&museumSearch.data.unavailable.length>0&&<p className={styles.searchScope} role="status">No se recuperaron todas las obras de una fuente; mostramos las verificadas.</p>}
+                <nav className={styles.catalogPager} aria-label="Páginas de resultados">
+                  <button type="button" disabled={searchPage===1||museumSearch.loading} onClick={()=>{resetStation();setSearchPage(p=>p-1);}}>← Anterior</button>
+                  <span>Página {searchPage}</span>
+                  <button type="button" disabled={!museumSearch.data.hasMore||museumSearch.loading||searchPage>=20} onClick={()=>{resetStation();setSearchPage(p=>p+1);}}>Siguiente →</button>
+                </nav>
               </div>
             ) : null}
 
@@ -826,44 +900,26 @@ export function HubShell() {
               <div className={styles.emptyState} role="status">
                 <p className={styles.emptyTitle}>Sin coincidencias</p>
                 <p className={styles.emptyText}>
-                  Ninguna obra del catálogo local coincide con «{appliedQuery || "tu búsqueda"}».
-                  Prueba con un artista, una categoría o una palabra más breve.
+                  {museumSearch.loading?"Buscando obras en los museos…":`Ninguna obra de esta página coincide con «${appliedQuery || "tu búsqueda"}».`}
+                  Prueba con un artista, una categoría, una palabra más breve o la página siguiente.
                 </p>
               </div>
             ) : (
-              <section className={styles.works} aria-label="Obras de este pasaje">
+              <section id="hub-works-list" className={styles.works} aria-label="Obras de este pasaje">
                 <p className={styles.worksHead}>{countLabel(activeWorks.length)} en este pasaje</p>
                 <p className={styles.stationHint}>Cada crujía contiene una obra. Explora el pasaje con la rueda, un gesto o los controles.</p>
                 <ol className={styles.workList}>
                   {activeWorks.map((work, index) => (
                     <li key={work.id} className={styles.workItem} data-active={station === index + 1 ? "true" : undefined}>
-                      <figure className={styles.workThumb}>
-                        <img
-                          src={work.image}
-                          width={work.imageWidth}
-                          height={work.imageHeight}
-                          alt={`${work.title}, de ${work.artist} (${work.date})`}
-                          loading="lazy"
-                          decoding="async"
-                        />
-                      </figure>
-                      <div className={styles.workBody}>
-                        <h3 className={styles.workTitle}>{work.title}</h3>
-                        <p className={styles.workArtist}>
-                          {work.artist} · {work.date}
-                        </p>
-                        <p className={styles.workMeta}>
-                          {work.medium} · {work.accessionNumber}
-                        </p>
-                        <button type="button" className={styles.viewWork} aria-current={station === index + 1 ? "true" : undefined} onClick={() => selectStation(index + 1)}>
-                          {station === index + 1 ? "Obra actual" : `Ver obra ${index + 1}`}
-                        </button>
-                        <p className={styles.workLinks}>
-                          <a href={work.source} target="_blank" rel="noopener noreferrer" className={styles.workLink}>
-                            Ficha en The Met <ArrowUpRight />
-                          </a>
-                        </p>
-                      </div>
+                      <button type="button" className={styles.workRow} data-work-row data-active={station === index + 1 ? "true" : undefined}
+                        disabled={activeDoor.slot===3&&museumSearch.loading} aria-current={station === index + 1 ? "true" : undefined}
+                        aria-label={`Ver obra ${index + 1}: ${work.title}, ${work.artist}`} onClick={() => selectStation(index + 1)}>
+                        <span className={styles.workThumb}><img src={work.image} width={work.imageWidth} height={work.imageHeight} alt="" loading="lazy" decoding="async" /></span>
+                        <span className={styles.workBody}>
+                          <span className={styles.workTitle}>{work.title}</span>
+                          <span className={styles.workArtist}>{work.artist}</span>
+                        </span>
+                      </button>
                     </li>
                   ))}
                 </ol>
@@ -872,21 +928,11 @@ export function HubShell() {
           </div>
 
           {activeWorks.length > 0 && <nav className={styles.stationNav} aria-label="Recorrido por obras" data-hub-ui>
-            <button type="button" className={styles.stationBtn} onClick={() => stepStation(-1)} disabled={station === 0} aria-label="Obra anterior">← Anterior</button>
+            <button type="button" className={styles.stationBtn} onClick={() => stepStation(-1)} disabled={station === 0 || (activeDoor.slot===3&&museumSearch.loading)} aria-label="Obra anterior">← Anterior</button>
             <span role="status" className={styles.stationCounter}>{station === 0 ? "Vista del pasaje" : `${station} / ${activeWorks.length}`}</span>
-            <button type="button" className={styles.stationBtn} onClick={() => stepStation(1)} disabled={station >= activeWorks.length} aria-label="Siguiente obra">{station === 0 ? "Primera obra" : "Siguiente"} →</button>
+            <button type="button" className={styles.stationBtn} onClick={() => stepStation(1)} disabled={station >= activeWorks.length || (activeDoor.slot===3&&museumSearch.loading)} aria-label="Siguiente obra">{station === 0 ? "Primera obra" : "Siguiente"} →</button>
           </nav>}
           <footer className={styles.panelFoot}>
-            {(activeDoor.slot === 1 || activeDoor.slot === 2) && pinnedSeed ? (
-              <button type="button" className={styles.shuffleInline} onClick={reshuffle}>
-                <ShuffleIcon />
-                Barajar descubrimiento
-              </button>
-            ) : (
-              <span className={styles.footNote}>
-                {activeDoor.slot === 0 ? "Galería blanca · muestra local" : activeDoor.slot === 3 ? "Catálogo local · 4 obras verificadas" : "Selección de hoy · cambia mañana"}
-              </span>
-            )}
             <button type="button" className={styles.backBtn} onClick={returnToRoom}>
               <BackIcon />
               Volver al atrio <kbd className={styles.kbd}>Esc</kbd>
@@ -903,7 +949,7 @@ export function HubShell() {
               <span className={styles.dockKicker}>Mirando al {facingCardinal}</span>
               <strong className={styles.dockDoor}>{facingDoorName(facingDoor)}</strong>
             </p>
-            {pinnedSeed ? <button type="button" className={styles.shuffleBtn} onClick={reshuffle}>
+            {pinnedSeed ? <button type="button" className={styles.shuffleBtn} onClick={reshuffle} disabled={rotating}>
               <ShuffleIcon />
               Barajar · vista de prueba
             </button> : <span className={styles.dockKicker}>Selección de hoy</span>}
@@ -922,7 +968,7 @@ export function HubShell() {
           {heading === 3 ? (
             <form className={styles.dockSearch} role="search" onSubmit={submitDockSearch}>
               <label htmlFor="hub-search-dock" className="sr-only">
-                Buscar obras en el catálogo local
+                Buscar obras en los museos
               </label>
               <input
                 id="hub-search-dock"
@@ -940,7 +986,7 @@ export function HubShell() {
                 Buscar y entrar
               </button>
               <span id="hub-search-dock-hint" className="sr-only">
-                Busca solo entre las cuatro obras verificadas del catálogo local.
+                Consulta obras verificadas del Met y Cleveland; también hay colección local.
               </span>
             </form>
           ) : null}

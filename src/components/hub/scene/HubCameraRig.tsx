@@ -32,6 +32,7 @@ interface HubCameraRigProps {
   readonly onIntroDone: () => void;
   readonly onTurnDone: () => void;
   readonly onArrive: () => void;
+  readonly onStationSettled: (station: number) => void;
 }
 
 interface CameraKeyframe {
@@ -91,6 +92,7 @@ export function HubCameraRig({
   onIntroDone,
   onTurnDone,
   onArrive,
+  onStationSettled,
 }: HubCameraRigProps) {
   const camera = useThree((state) => state.camera) as THREE.PerspectiveCamera;
   const size = useThree((state) => state.size);
@@ -110,11 +112,13 @@ export function HubCameraRig({
   const doorsRef = useRef(doors);
   const onIntroDoneRef = useRef(onIntroDone);
   const onArriveRef = useRef(onArrive);
+  const onStationSettledRef = useRef(onStationSettled);
   const onTurnDoneRef = useRef(onTurnDone);
   sizeRef.current = { width: size.width, height: size.height };
   doorsRef.current = doors;
   onIntroDoneRef.current = onIntroDone;
   onArriveRef.current = onArrive;
+  onStationSettledRef.current = onStationSettled;
   onTurnDoneRef.current = onTurnDone;
 
   const aspectOf = (viewport: HubViewport) => Math.max(viewport.width, 1) / Math.max(viewport.height, 1);
@@ -268,6 +272,7 @@ export function HubCameraRig({
       } else {
         animation.current = null;
         applyPose(camera, getCorridorPose(heading, works, viewport, undefined, station), aspect);
+        onStationSettledRef.current(station);
         invalidate();
       }
       return;
@@ -304,6 +309,7 @@ export function HubCameraRig({
     } else if (phase === "corridor" && !animation.current) {
       const works = getThemeWorks(doorsRef.current[heading].theme);
       applyPose(camera, getCorridorPose(heading, works, viewport, undefined, station), aspect);
+        onStationSettledRef.current(station);
       invalidate();
     } else if (phase === "room" && !animation.current) {
       applyPose(camera, getRoomPose(heading, getRoomFov(viewport)), aspect);
@@ -345,6 +351,7 @@ export function HubCameraRig({
         animation.current = null;
         invalidate();
         if (current.destination === "return") onArriveRef.current();
+        else onStationSettledRef.current(stationRef.current);
         return;
       }
       const { depart, walk, arrive } = getStationMotion(t);

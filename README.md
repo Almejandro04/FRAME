@@ -8,7 +8,7 @@
 
 La portada de esta rama es **El Atrio**, una sala central 3D con lucernario y cuatro portales cardinales: Mi galería (Terracota de demostración), Descubrimiento I y II (selecciones reproducibles de obras locales), y Buscar (catálogo local). La apertura comienza por decisión explícita del visitante; el recorrido dispone de controles de giro, entrada y vuelta al Atrio, con alternativa estática si WebGL no está disponible.
 
-Terracota / 001, *El silencio de la luz*, conserva su visita guiada original con arcos, tonos de arcilla, cuatro obras y fichas. La aplicación no crea exposiciones ni cuentas todavía: [El estudio](src/app/studio/page.tsx) explica el alcance previsto sin simular guardado. Las cuatro imágenes y créditos se verificaron con The Metropolitan Museum of Art (Open Access).
+Terracota / 001, *El silencio de la luz*, conserva su visita guiada original con arcos, tonos de arcilla, cuatro obras y fichas. La aplicación no crea exposiciones ni cuentas todavía: [El estudio](src/app/studio/page.tsx) explica el alcance previsto sin simular guardado. Las cuatro obras originales del Met se conservan; el catálogo incorpora 60 imágenes CC0 de The Met y Cleveland (10 por ambiente).
 
 ## Ejecutar localmente
 
@@ -37,7 +37,7 @@ No se requieren cuentas, credenciales de Supabase o consultas HTTP al museo para
 | `/` | El Atrio: navegación espacial y búsqueda local. |
 | `/terracota` | Portada editorial original. |
 | `/exhibitions/demo` | Recorrido 3D independiente: vestíbulo y cuatro estaciones de obra; fichas y vista de lectura. |
-| `/catalog` | Catálogo de las cuatro obras con fuentes. |
+| `/catalog` | Catálogo de 64 obras verificadas y búsqueda de museos con fuentes. |
 | `/studio` | Descripción de la futura curación, no editor funcional. |
 
 Parámetros del recorrido `/exhibitions/demo`: `?vista=3d` fuerza el modo 3D; `?vista=lectura` muestra la lectura; `?obra=1`…`4` selecciona una estación (0: vestíbulo). Los parámetros se actualizan sin recargar usando `history.replaceState`.
@@ -89,3 +89,7 @@ Las imágenes de las cuatro obras están en [public/art](public/art) como assets
 Crédito de las imágenes: The Metropolitan Museum of Art · Open Access (dominio público). Detalles y créditos de adquisición en [works.ts](src/data/works.ts).
 
 El producto es un prototipo de portafolio y no está afiliado al Met. No se incorporan obras sin verificar sus permisos.
+
+### Catálogo real (#4)
+
+El catálogo inicial funciona sin red: 64 obras verificadas, 60 nuevas (21 del Met y 39 del Cleveland Museum of Art). Cada uno de los seis pasillos tiene diez cuadros distintos y navegables. Una búsqueda consulta los dos museos en vivo mediante `/api/catalog`, páginas de hasta 12 resultados; los fallos conservan una colección local. Las imágenes remotas se validan y optimizan en el servidor mediante `/api/artwork-image`. [Fuentes y contrato](docs/CATALOG.md).

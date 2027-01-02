@@ -223,3 +223,8 @@
   .corridorSvg { top: 9svh; height: 29svh; }
 }
 @media (prefers-reduced-motion: reduce) { .roomScene, .corridorScene { animation: none; } }
+
+@media (min-width:901px) and (min-aspect-ratio:23/20) {
+  .stationArt { padding:0 min(440px,34vw) 23vh 0; }
+  .stationArt img { max-height:44vh; }
+}

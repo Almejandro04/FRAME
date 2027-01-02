@@ -1,5 +1,6 @@
 /** Chromatic identity: neutral architecture, colors derived from real local artworks. */
 import type { HubPalette } from "./hubThemes";
+import { getCatalogWork } from "./catalog";
 
 // Dominant chromatic bins from original JPGs sampled at 32 x 32 (RGB 32-level bins;
 // neutral, very dark and near-white pixels excluded). A live catalog will derive these on ingestion.
@@ -18,7 +19,7 @@ export function personalIdentityHash(orderedIds: readonly number[], galleryIdent
   return Array.from(`${galleryIdentity}:${orderedIds.join(",")}`).reduce((a,c)=>(Math.imul(a,31)+c.charCodeAt(0))>>>0,17);
 }
 export function derivePersonalPalette(orderedIds: readonly number[], galleryIdentity: string): HubPalette {
-  const colors=orderedIds.map(id=>WORK_COLORS[id]).filter(Boolean);
+  const colors=orderedIds.map(id=>WORK_COLORS[id]??getCatalogWork(id)?.dominantColor).filter((color): color is string => Boolean(color));
   if(!colors.length) return WHITE;
   const hash=personalIdentityHash(orderedIds,galleryIdentity);
   const primary=colors[hash%colors.length], secondary=colors[(hash+1)%colors.length];

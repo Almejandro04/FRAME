@@ -1,8 +1,7 @@
 /**
  * Datos deterministas del Atrio FRAME (patio central de cuatro puertas).
  *
- * - Solo se usan las cuatro obras locales verificadas de `works.ts`; aquí no
- *   se inventan obras, artistas ni catálogos remotos.
+ * - Las obras son verificadas Open Access, locales para descubrimiento y locales/remotas para búsqueda.
  * - Las dos puertas de descubrimiento se eligen con una semilla determinista a
  *   partir de tres emparejamientos disjuntos: cada visita muestra dos temas
  *   distintos y ninguna obra se repite entre ambas puertas.
@@ -11,7 +10,8 @@
  *   resultado. Sin coincidencias devuelve un tema vacío, nunca obras falsas.
  */
 
-import { WORKS, getWork, type Artwork } from "./works";
+import { WORKS, type Artwork } from "./works";
+import { CATALOG_WORKS, CURATED_THEMES, GALLERY_CAPACITY, getCatalogWork, searchCatalog, uniqueWorks } from "./catalog";
 import { derivePersonalPalette, personalIdentityHash } from "./personalPalette";
 
 /* -------------------------------------------------------------------------- */
@@ -65,6 +65,7 @@ export interface HubTheme {
   readonly palette: HubPalette;
   /** Identificadores de obras de `WORKS`, siempre únicos. */
   readonly workIds: readonly number[];
+  readonly resolvedWorks?: readonly Artwork[];
 }
 
 /* -------------------------------------------------------------------------- */
@@ -299,15 +300,15 @@ const MIST_PALETTE: HubPalette = {
 
 /** Reusable theme constructor for the future studio; local verified corpus only for now. */
 export function buildPersonalTheme(galleryIdentity: string, orderedIds: readonly number[]): HubTheme {
-  const ids = [...new Set(orderedIds)].filter(id => WORKS.some(work=>work.id===id));
+  const ids = [...new Set(orderedIds)].filter(id => Boolean(getCatalogWork(id)));
   const hash = personalIdentityHash(ids, galleryIdentity);
   const motifs: readonly HubMotif[] = ["arcos","nichos","ondas"];
   return { id: `personal-${hash}`, kind: "demo", name: "Mi galería",
     kicker: "Galería personal · Demostración local",
-    description: "Una galería blanca que obtiene acentos de las obras expuestas. Esta muestra usa pinturas Open Access: todavía no hay cuenta, edición ni guardado.",
+    description: "Un lienzo en blanco que aprende el color de cada obra. Un lugar que empieza a tomar la forma de tu mirada.",
     motif: ids.length ? motifs[hash%motifs.length] : "arcos", palette: derivePersonalPalette(ids, galleryIdentity), workIds: ids };
 }
-export const TERRACOTA_DEMO_THEME = buildPersonalTheme("frame-demo", WORKS.map(work=>work.id));
+export const TERRACOTA_DEMO_THEME = buildPersonalTheme("frame-demo", [...WORKS.map(work=>work.id), ...Object.values(CURATED_THEMES).map(ids=>ids[0])]);
 
 export const DISCOVERY_THEMES: readonly HubTheme[] = [
   {
@@ -316,11 +317,11 @@ export const DISCOVERY_THEMES: readonly HubTheme[] = [
     name: "Jardín azul",
     kicker: "Descubrimiento de hoy · Jardín botánico",
     description:
-      "Un pasaje de ventanas cian y jardines donde el paisaje y las flores inspiran el espacio.",
+      "La luz azul se posa en las hojas. Entre ventanas y flores, el jardín se prolonga como un paisaje que aún respira.",
     motif: "celosia",
     atmosphere: "blue-garden",
     palette: BLUE_GARDEN_PALETTE,
-    workIds: [436535, 436525],
+    workIds: CURATED_THEMES["blue-garden"],
   },
   {
     id: "hora-violeta",
@@ -328,22 +329,22 @@ export const DISCOVERY_THEMES: readonly HubTheme[] = [
     name: "Poolrooms",
     kicker: "Descubrimiento de hoy · Reflejos de porcelana",
     description:
-      "Los turquesas del bodegón y los tonos cálidos del retrato inspiran azulejos pastel y reflejos de agua. La relación es cromática, no una escena acuática de las obras.",
+      "El agua guarda la memoria de la luz. Sobre la porcelana y los azulejos rosados, los reflejos de otros ríos parecen alcanzar el pasillo.",
     motif: "arcos",
     atmosphere: "poolrooms",
     palette: POOLROOM_PALETTE,
-    workIds: [435882, 436529],
+    workIds: CURATED_THEMES["poolrooms"],
   },
   {
     id: "mesa-verano",
     kind: "discovery",
     name: "Sol dorado",
     kicker: "Descubrimiento · Ámbar y trigo",
-    description: "Una columnata de piedra cálida rodeada por espigas, luz ámbar y un horizonte de campo.",
+    description: "La tarde se demora entre columnas de piedra y espigas doradas. Al fondo, el campo parece no tener orillas.",
     motif: "arcos",
     atmosphere: "golden-field",
     palette: AMBER_PALETTE,
-    workIds: [436535, 435882],
+    workIds: CURATED_THEMES["golden-field"],
   },
   {
     id: "rio-porcelana",
@@ -351,33 +352,33 @@ export const DISCOVERY_THEMES: readonly HubTheme[] = [
     name: "Prisma nocturno",
     kicker: "Descubrimiento · Luz cromática",
     description:
-      "Una galería nocturna de porcelana nacarada, luz prismática y cielo de estrellas. La asociación de las obras es cromática.",
+      "La noche se quiebra en cristales de color. Bajo un cielo de estrellas, cada pintura conserva un pequeño resplandor.",
     motif: "arcos",
     atmosphere: "prism-night",
     palette: PRISM_PALETTE,
-    workIds: [436525, 436529],
+    workIds: CURATED_THEMES["prism-night"],
   },
   {
     id: "viento-sur",
     kind: "discovery",
     name: "Jardín de sueños",
     kicker: "Descubrimiento · Lavanda y cielo nocturno",
-    description: "Una pradera violeta y portales de luz que se repiten entre flores silvestres.",
+    description: "La luna tiñe de violeta una pradera sin tiempo. Cada umbral luminoso parece abrirse a un sueño que todavía no termina.",
     motif: "ojivas",
     atmosphere: "violet-field",
     palette: LAVENDER_FIELD_PALETTE,
-    workIds: [436535, 436529],
+    workIds: CURATED_THEMES["violet-field"],
   },
   {
     id: "naturalezas",
     kind: "discovery",
     name: "Entre nubes",
     kicker: "Descubrimiento · Cielo y rosa pastel",
-    description: "Una sala de espera rosada suspendida entre nubes, con ventanales azules y asientos que se pierden en la distancia.",
+    description: "Una sala que parece suspendida fuera del tiempo. El rosa de los bancos se diluye entre ventanas de cielo azul y nubes lejanas.",
     motif: "celosia",
     atmosphere: "cloud-room",
     palette: CLOUD_PALETTE,
-    workIds: [436525, 435882],
+    workIds: CURATED_THEMES["cloud-room"],
   },
 ] as const;
 
@@ -392,47 +393,47 @@ export const DISCOVERY_MATCHINGS: readonly (readonly [string, string])[] = [
 export const SEARCH_THEMES = {
   cielo: {
     name: "Cielo suspendido",
-    description: "Un corredor de ventanas luminosas y horizonte azul, inspirado por el cielo de las obras.",
+    description: "El cielo entra por las ventanas y se queda a vivir entre las obras. Cada horizonte invita a mirar un poco más lejos.",
     motif: "celosia" as HubMotif,
     atmosphere: "blue-garden" as const,
     palette: AZURE_PALETTE,
   },
   paisaje: {
     name: "Horizonte abierto",
-    description: "La búsqueda se vuelve campo: espigas, cielo y profundidad de paisaje.",
+    description: "Un horizonte que se abre ante tu mirada, entre paisajes y jardines que la pintura conserva.",
     motif: "celosia" as HubMotif,
     atmosphere: "blue-garden" as const,
     palette: BLUE_GARDEN_PALETTE,
   },
   flores: {
     name: "Jardín azul",
-    description: "La búsqueda florece en un jardín de luz cian y pétalos serenos.",
+    description: "Entre pétalos y luz azul, el silencio adquiere la forma de un jardín.",
     motif: "celosia" as HubMotif,
     atmosphere: "blue-garden" as const,
     palette: BLUE_GARDEN_PALETTE,
   },
   bodegon: {
     name: "Mesa de ámbar",
-    description: "La búsqueda se sirve en una mesa cálida de frutas y luz de tarde.",
+    description: "La fruta, la mesa y la luz de la tarde guardan la quietud de las cosas pequeñas.",
     motif: "medallones" as HubMotif,
     palette: AMBER_PALETTE,
   },
   retrato: {
     name: "Hora violeta",
-    description: "La búsqueda adopta la luz del crepúsculo y el gesto de un rostro.",
+    description: "El crepúsculo guarda los gestos de otros rostros. Cada mirada parece contar una historia en silencio.",
     motif: "ojivas" as HubMotif,
     palette: DUSK_PALETTE,
   },
   mixto: {
     name: "Caleidoscopio azul",
-    description: "Varias miradas conviven en una galería de bruma azul y piedra clara.",
+    description: "Distintas miradas se cruzan entre la bruma azul y la piedra clara; ninguna ve el mundo exactamente igual.",
     motif: "ondas" as HubMotif,
     palette: MIST_PALETTE,
   },
   vacio: {
     name: "Niebla de búsqueda",
     description:
-      "Ninguna obra del catálogo local coincide con esa búsqueda. El pasaje queda en silencio, listo para otra palabra.",
+      "El pasaje descansa en silencio, a la espera de una nueva palabra.",
     motif: "ondas" as HubMotif,
     palette: MIST_PALETTE,
   },
@@ -548,38 +549,20 @@ export function normalizeText(value: string): string {
     .trim();
 }
 
-function searchableText(work: Artwork): string {
-  const extra = WORK_CATEGORIES[work.id as keyof typeof WORK_CATEGORIES];
-  return normalizeText(
-    [
-      work.title,
-      work.artist,
-      work.date,
-      work.medium,
-      work.accessionNumber,
-      extra?.primary ?? "",
-      ...(extra?.keywords ?? []),
-    ].join(" "),
-  );
-}
-
 export interface SearchResult {
   readonly query: string;
   readonly tokens: readonly string[];
   readonly works: readonly Artwork[];
 }
 
-/** Busca en las cuatro obras locales. Todos los términos deben coincidir (AND). */
+/** Busca en el catálogo verificado local; todos los términos deben coincidir. */
 export function searchWorks(rawQuery: string): SearchResult {
   const query = rawQuery.trim();
   const tokens = normalizeText(query).split(" ").filter(Boolean);
   if (tokens.length === 0) {
-    return { query, tokens, works: query.length === 0 ? [...WORKS] : [] };
+    return { query, tokens, works: query.length === 0 ? [...CATALOG_WORKS] : [] };
   }
-  const works = WORKS.filter((work) => {
-    const haystack = searchableText(work);
-    return tokens.every((token) => haystack.includes(token));
-  });
+  const works = searchCatalog(query);
   return { query, tokens, works };
 }
 
@@ -587,7 +570,7 @@ function primaryCategories(works: readonly Artwork[]): string[] {
   const categories = new Set<string>();
   for (const work of works) {
     const extra = WORK_CATEGORIES[work.id as keyof typeof WORK_CATEGORIES];
-    if (extra) categories.add(extra.primary);
+    if (work.category) categories.add(work.category); else if (extra) categories.add(extra.primary);
   }
   return [...categories];
 }
@@ -595,6 +578,7 @@ function primaryCategories(works: readonly Artwork[]): string[] {
 /** Tema del pasaje de búsqueda: paleta y motivo derivados de los resultados reales. */
 export function buildSearchTheme(rawQuery: string, works: readonly Artwork[]): HubTheme {
   const clean = rawQuery.trim();
+  works = uniqueWorks(works).slice(0, GALLERY_CAPACITY);
   let preset: (typeof SEARCH_THEMES)[keyof typeof SEARCH_THEMES];
   if (works.length === 0) {
     preset = SEARCH_THEMES.vacio;
@@ -603,7 +587,7 @@ export function buildSearchTheme(rawQuery: string, works: readonly Artwork[]): H
     const categories = primaryCategories(works);
     if (/^(cielo|nubes|sky)$/.test(normalized)) preset = SEARCH_THEMES.cielo;
     else if (/^(paisaje|horizonte|landscape)$/.test(normalized)) preset = SEARCH_THEMES.paisaje;
-    else if (normalized === "flores") preset = SEARCH_THEMES.flores;
+    else if (/^(flores|jardin|garden|flowers)$/.test(normalized)) preset = SEARCH_THEMES.flores;
     else if (/^(bodegon|naturaleza muerta)$/.test(normalized)) preset = SEARCH_THEMES.bodegon;
     else if (normalized === "retrato") preset = SEARCH_THEMES.retrato;
     else if (categories.length === 1) {
@@ -618,23 +602,24 @@ export function buildSearchTheme(rawQuery: string, works: readonly Artwork[]): H
     }
   }
 
-  const label = clean ? `«${clean}»` : "todo el catálogo local";
+  const label = clean ? `«${clean}»` : "todo el catálogo verificado";
   return {
     id: `buscar-${normalizeText(clean).replace(/ /g, "-") || "todo"}-${works.length}`,
     kind: "search",
     name: works.length === 0 ? "Sin resultados" : preset.name,
     kicker:
       works.length === 0
-        ? `Búsqueda local · ${label}`
-        : `Búsqueda local · ${preset.name}`,
+        ? `Búsqueda en FRAME · ${label}`
+        : `Búsqueda en FRAME · ${preset.name}`,
     description:
       works.length === 0
-        ? `Ninguna de las ${WORKS.length} obras verificadas del catálogo local coincide con ${label}. Prueba con un artista, una categoría o una palabra más breve.`
+        ? `Ninguna obra verificada del catálogo coincide con ${label}. Prueba con un artista, una categoría o una palabra más breve.`
         : preset.description,
     motif: preset.motif,
     palette: preset.palette,
     atmosphere: "atmosphere" in preset ? preset.atmosphere : undefined,
     workIds: works.map((work) => work.id),
+    resolvedWorks: works,
   };
 }
 
@@ -650,27 +635,29 @@ export interface HubDoor {
   readonly theme: HubTheme;
 }
 
-export function buildHubDoors(discoverySeed: number, searchQuery = ""): readonly HubDoor[] {
+export function buildHubDoors(discoverySeed: number, searchQuery = "", remoteWorks?: readonly Artwork[]): readonly HubDoor[] {
   const pair = selectDiscoveryPair(discoverySeed);
   const search = searchWorks(searchQuery);
   return [
     { slot: 0, theme: TERRACOTA_DEMO_THEME },
     { slot: 1, theme: pair.east },
     { slot: 2, theme: pair.south },
-    { slot: 3, theme: buildSearchTheme(searchQuery, search.works) },
+    { slot: 3, theme: buildSearchTheme(searchQuery, remoteWorks??search.works) },
   ] as const;
 }
 
 /** Obras de un tema, en el orden en que aparecen; nunca duplica identificadores. */
 export function getThemeWorks(theme: HubTheme): Artwork[] {
+  if(theme.resolvedWorks) return uniqueWorks(theme.resolvedWorks).slice(0,GALLERY_CAPACITY);
   const seen = new Set<number>();
   const works: Artwork[] = [];
   for (const id of theme.workIds) {
     if (seen.has(id)) continue;
     seen.add(id);
-    works.push(getWork(id));
+    const work=getCatalogWork(id);
+    if(work)works.push(work);
   }
-  return works;
+  return works.slice(0,GALLERY_CAPACITY);
 }
 
 /* -------------------------------------------------------------------------- */

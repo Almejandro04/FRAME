@@ -28,7 +28,7 @@ No añadir dependencias. No descargar imágenes de referencia ni obras adicional
 - Contraste de diseño Gemini y revisión de código Codex: se verificó congelación de fecha durante la visita, selección estable, límites de crujías y optimización de geometría. La última revisión de fuente no detectó nuevos bloqueos. Se requiere aprobación visual del usuario antes de integración.
 
 ### Profundidad visual
-Pasajes de 143.2 m, sin portal luminoso terminal; niebla y fondo continuos, ritmo de nervaduras y ventanas prolongado. Los marcos remotos son escenografía con texturas de la propia colección, sin añadir obras, estaciones visitables ni créditos inventados. La numeración y navegación conservan las obras reales.
+Pasajes de 143.2 m, sin portal luminoso terminal; niebla y fondo continuos, ritmo de nervaduras y ventanas prolongado. Cada ambiente contiene diez obras diferentes y navegables. Tras la última estación, hasta 16 copias escenográficas de la misma selección continúan el ritmo de las crujías y se desvanecen en la niebla, sin aumentar el contador de obras.
 
 ### Biblioteca de seis ambientes y modo demo
 - Poolrooms y Jardín azul conservan la versión aprobada. Sol dorado: columnas, pradera cálida y luz ámbar. Jardín de sueños: portales repetidos, flores y follaje violeta. Prisma nocturno: porcelana azul, cristales prismáticos, estrellas. Entre nubes: techo reticulado, cielo, bancos pastel y nubes simuladas mediante geometría y texturas originales.

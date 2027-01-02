@@ -1,7 +1,7 @@
 "use client";
 
-import { Suspense, useEffect, useMemo, useRef } from "react";
-import { useLoader, useThree } from "@react-three/fiber";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { HUB_SPACE } from "@/data/hubSpace";
 import type { DoorSlot, Heading } from "@/data/hubSpace";
@@ -249,26 +249,38 @@ function Rib({
 /* Lienzo enmarcado (proporción original, color sin tocar)                     */
 /* -------------------------------------------------------------------------- */
 
+function useArtworkTexture(work: Artwork) {
+  // Textures load independently and are disposed when a search page or theme changes.
+  // The frame remains visible if an external source becomes unavailable.
+  const invalidate=useThree(state=>state.invalidate);
+  const [asset,setAsset]=useState<{image:string;texture:THREE.Texture}|null>(null);
+  useEffect(()=>{
+    let cancelled=false;
+    const loader=new THREE.TextureLoader();
+    const texture=loader.load(work.image,loaded=>{
+      if(cancelled)return;
+      loaded.colorSpace=THREE.SRGBColorSpace;
+      loaded.anisotropy=8;
+      loaded.wrapS=THREE.ClampToEdgeWrapping;loaded.wrapT=THREE.ClampToEdgeWrapping;
+      loaded.minFilter=THREE.LinearMipmapLinearFilter;loaded.magFilter=THREE.LinearFilter;
+      loaded.needsUpdate=true;setAsset({image:work.image,texture:loaded});invalidate();
+    },undefined,()=>{if(!cancelled){setAsset(null);invalidate();}});
+    return()=>{cancelled=true;texture.dispose();};
+  },[work.image,invalidate]);
+  return asset?.image===work.image?asset.texture:null;
+
+}
+
 function FramedWork({
   placement,
   materials,
+  texture,
 }: {
   readonly placement: WorkPlacement;
   readonly materials: Pick<HubCorridorMaterials, "frame" | "frameGold">;
+  readonly texture: THREE.Texture | null;
 }) {
   const { work, x, y, width, height } = placement;
-  const texture = useLoader(THREE.TextureLoader, work.image);
-
-  useEffect(() => {
-    texture.colorSpace = THREE.SRGBColorSpace;
-    texture.anisotropy = 8;
-    texture.wrapS = THREE.ClampToEdgeWrapping;
-    texture.wrapT = THREE.ClampToEdgeWrapping;
-    texture.minFilter = THREE.LinearMipmapLinearFilter;
-    texture.magFilter = THREE.LinearFilter;
-    texture.needsUpdate = true;
-  }, [texture]);
-
   const border = END_WALL.frameBorder;
   const lip = 0.018;
   const depth = 0.12;
@@ -283,7 +295,7 @@ function FramedWork({
       </mesh>
       <mesh position={[0, 0, 0.004]}>
         <planeGeometry args={[width, height]} />
-        <meshBasicMaterial map={texture} toneMapped={false} fog={true} />
+        <meshBasicMaterial key={texture?work.image:"placeholder"} map={texture} color={texture?"#ffffff":"#cfc9bd"} toneMapped={false} fog={true} />
       </mesh>
       {/* Marco: barras superior e inferior a lo ancho; laterales solo a la altura del lienzo. */}
       <mesh position={[0, height / 2 + border / 2, depth / 2]} material={materials.frame} castShadow>
@@ -315,60 +327,46 @@ function FramedWork({
   );
 }
 
-/** Each verified work occupies its own wall bay, never the terminal wall. */
+/** Share the real work's texture with its scenic copies: no additional image requests.
+ * Distant frames use two meshes and no shadows, lights or interaction. */
+function ArtworkAndScenery({ bay, distant, materials }: {
+  readonly bay: BayPlacement;
+  readonly distant: readonly BayPlacement[];
+  readonly materials: HubCorridorMaterials;
+}) {
+  const texture = useArtworkTexture(bay.work);
+  const positionFor = (p: BayPlacement): [number, number, number] =>
+    [p.side * BAY_PLAN.wallPlane, 0, -p.distance];
+  return <>
+    <group name={`bay-${bay.station}`} position={positionFor(bay)} rotation={[0, -bay.side * Math.PI / 2, 0]}>
+      <FramedWork placement={bay} materials={materials} texture={texture}/>
+      <mesh position={[0, bay.y, 0.002]} material={materials.accentGlow} renderOrder={1}>
+        <planeGeometry args={[bay.width + 1.1, bay.height + 1.2]} />
+      </mesh>
+    </group>
+    {distant.map(copy => (
+      <group key={copy.distance} name="scenic-artwork" position={positionFor(copy)} rotation={[0, -copy.side * Math.PI / 2, 0]}>
+        <mesh position={[0, copy.y, 0.01]} material={materials.frame}>
+          <boxGeometry args={[copy.width + 2 * BAY_PLAN.frameBorder, copy.height + 2 * BAY_PLAN.frameBorder, 0.08]} />
+        </mesh>
+        <mesh position={[0, copy.y, 0.052]}>
+          <planeGeometry args={[copy.width, copy.height]} />
+          <meshBasicMaterial key={texture ? bay.work.image : "placeholder"} map={texture} color={texture ? "#ffffff" : "#cfc9bd"} toneMapped={false} fog={true} />
+        </mesh>
+      </group>
+    ))}
+  </>;
+}
+
 function ArtworksInBays({ works, materials }: {
   readonly works: readonly Artwork[];
   readonly materials: HubCorridorMaterials;
 }) {
   const bays = useMemo(() => layoutBays(works), [works]);
-  return <>{bays.map((bay) => (
-    <group key={bay.work.id} name={`bay-${bay.station}`} position={[bay.side * BAY_PLAN.wallPlane, 0, -bay.distance]} rotation={[0, -bay.side * Math.PI / 2, 0]}>
-      <Suspense fallback={null}><FramedWork placement={bay} materials={materials}/></Suspense>
-      <mesh position={[0, bay.y, 0.002]} material={materials.accentGlow} renderOrder={1}>
-        <planeGeometry args={[bay.width + 1.1, bay.height + 1.2]} />
-      </mesh>
-    </group>
+  const distant = useMemo(() => layoutDistantDisplays(works), [works]);
+  return <>{bays.map(bay => (
+    <ArtworkAndScenery key={bay.work.id} bay={bay} distant={distant.filter(copy => copy.work === bay.work)} materials={materials}/>
   ))}</>;
-}
-
-/** Distant frames are deliberately non-interactive; only real bays are counted.
- * Batched by texture, with two draw calls per artwork. */
-function DistantDisplayBatch({work, placements, materials}: {
-  readonly work: Artwork;
-  readonly placements: readonly BayPlacement[];
-  readonly materials: HubCorridorMaterials;
-}) {
-  const texture=useLoader(THREE.TextureLoader,work.image);
-  const frames=useRef<THREE.InstancedMesh>(null), paintings=useRef<THREE.InstancedMesh>(null);
-  const invalidate=useThree(state=>state.invalidate);
-  useEffect(()=>{
-    texture.colorSpace=THREE.SRGBColorSpace; texture.needsUpdate=true;
-    const dummy=new THREE.Object3D();
-    placements.forEach((bay,i)=>{
-      dummy.position.set(bay.side*(BAY_PLAN.wallPlane-.023),bay.y,-bay.distance);
-      dummy.rotation.set(0,-bay.side*Math.PI/2,0);
-      dummy.scale.set(bay.width+.13,bay.height+.13,.09);
-      dummy.updateMatrix(); frames.current?.setMatrixAt(i,dummy.matrix);
-      dummy.position.x=bay.side*(BAY_PLAN.wallPlane-.076);
-      dummy.scale.set(bay.width,bay.height,1);
-      dummy.updateMatrix(); paintings.current?.setMatrixAt(i,dummy.matrix);
-    });
-    for(const mesh of [frames.current,paintings.current])if(mesh){mesh.instanceMatrix.needsUpdate=true;mesh.computeBoundingSphere();}
-    invalidate();
-  },[invalidate,placements,texture]);
-  return <>
-    <instancedMesh ref={frames} args={[undefined,materials.frame,placements.length]}><boxGeometry args={[1,1,1]}/></instancedMesh>
-    <instancedMesh ref={paintings} args={[undefined,undefined,placements.length]}>
-      <planeGeometry args={[1,1]}/><meshBasicMaterial map={texture} toneMapped={false}/>
-    </instancedMesh>
-  </>;
-}
-function DistantDisplays({works,materials}:{readonly works:readonly Artwork[];readonly materials:HubCorridorMaterials}) {
-  const placements=useMemo(()=>layoutDistantDisplays(works),[works]);
-  const batches=useMemo(()=>works.slice(0,BAY_PLAN.maxWorks).map(work=>({work,placements:placements.filter(p=>p.work.id===work.id)})),[works,placements]);
-  return <group name="distant-scenography" userData={{decorative:true}}>
-    {batches.filter(b=>b.placements.length).map(b=><Suspense key={b.work.id} fallback={null}><DistantDisplayBatch {...b} materials={materials}/></Suspense>)}
-  </group>;
 }
 
 /** Remote ribs use at most two instanced draw calls per corridor. */
@@ -483,7 +481,7 @@ export function Corridor({
       </>}
       {/* The painting positions never depend on the atmosphere. */}
       <ArtworksInBays works={works} materials={materials} />
-      <DistantDisplays works={works} materials={materials} />
+
 
       {/* Nervaduras rítmicas: geometría propia por motivo. */}
       {!["blue-garden","golden-field","violet-field","cloud-room","prism-night"].includes(theme.atmosphere ?? "") && S.corridor.ribOffsets.map((offset) => (

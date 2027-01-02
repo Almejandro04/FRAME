@@ -20,6 +20,7 @@ interface HubSceneProps {
   readonly onIntroDone: () => void;
   readonly onTurnDone: () => void;
   readonly onArrive: () => void;
+  readonly onStationSettled: (station: number) => void;
   readonly onSelectSlot: (slot: DoorSlot) => void;
   readonly onReady: () => void;
 }
@@ -43,6 +44,7 @@ export function HubScene({
   onIntroDone,
   onTurnDone,
   onArrive,
+  onStationSettled,
   onSelectSlot,
   onReady,
 }: HubSceneProps) {
@@ -118,6 +120,7 @@ export function HubScene({
         onIntroDone={onIntroDone}
         onTurnDone={onTurnDone}
         onArrive={onArrive}
+          onStationSettled={onStationSettled}
       />
       <SceneReady onReady={onReady} />
     </>
