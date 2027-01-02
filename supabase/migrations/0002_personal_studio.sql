@@ -12,7 +12,8 @@ create table frame_private.catalog_works (
   accession_number text not null, image_url text not null, source_url text not null,
   image_width integer not null check (image_width > 0),
   image_height integer not null check (image_height > 0),
-  unique(provider, provider_work_id)
+  unique(provider, provider_work_id),
+  constraint catalog_works_canonical_key_check check (work_key = provider || ':' || provider_work_id)
 );
 revoke all on frame_private.catalog_works from public, anon, authenticated;
 -- Catalog generated only from frozen, verified local files.
@@ -1079,7 +1080,7 @@ begin
     ), '[]'::jsonb))
   into v_result
   from public.exhibitions e
-  where e.owner_id=v_owner and e.slug='personal' and e.style='personal' and e.status='draft';
+  where e.owner_id=v_owner and e.slug='personal' and e.style='personal' and e.status='draft' and e.published_at is null;
   return v_result;
 end;
 $$;
