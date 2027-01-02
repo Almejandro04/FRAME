@@ -20,13 +20,17 @@ import {
   demoSeedForTheme,
   DISCOVERY_THEMES,
   dailyDiscoverySeed,
+  EMPTY_PERSONAL_THEME,
   getThemeWorks,
   nextDiscoverySeed,
   normalizeText,
   SEARCH_CHIPS,
   searchWorks,
   type HubDoor,
+  type HubTheme,
 } from "@/data/hubThemes";
+import { buildStudioPersonalTheme, isStudioPreviewSearch, readOrCreateLocalGalleryIdentity, readStudioDraft, type StudioDraft } from "@/data/studioDraft";
+import { fetchRemoteStudioDraft, fetchStudioSession, remoteDraftToStudioDraft, STUDIO_AUTH_CHANGE_KEY } from "@/data/studioRemote";
 import { allowsStationShortcut, beginIntro, completeRise, recoverPhaseAfterContextLoss, resolveRenderMode, type HubPhase } from "@/data/hubState";
 import { clampStation } from "@/data/hubBays";
 import { getStationLabelAnchor } from "@/data/hubCamera";
@@ -171,6 +175,9 @@ export function HubShell() {
   const [searchPage,setSearchPage]=useState(1);
   const [searchRevision,setSearchRevision]=useState(0);
   const [announcement, setAnnouncement] = useState("");
+  const [personalTheme, setPersonalTheme] = useState<HubTheme>(EMPTY_PERSONAL_THEME);
+  const [personalTitle, setPersonalTitle] = useState<string | null>(null);
+  const [personalSource, setPersonalSource] = useState<"loading" | "guest" | "remote" | "error">("loading");
 
   const phaseRef = useRef<HubPhase>("intro");
   const headingRef = useRef<Heading>(0);
@@ -199,7 +206,10 @@ export function HubShell() {
   const museumSearch=useMuseumResults(appliedQuery,searchPage,"all",activeSlot===3,searchRevision);
   const loadingSearchRef=useRef(false);
   loadingSearchRef.current=museumSearch.loading;
-  const doors = useMemo(() => buildHubDoors(discoverySeed, appliedQuery, museumSearch.data.works), [appliedQuery, discoverySeed, museumSearch.data.works]);
+  const doors = useMemo(
+    () => buildHubDoors(discoverySeed, appliedQuery, museumSearch.data.works, personalTheme),
+    [appliedQuery, discoverySeed, museumSearch.data.works, personalTheme],
+  );
 
   phaseRef.current = phase;
   headingRef.current = heading;
@@ -236,6 +246,7 @@ export function HubShell() {
     const mode = resolveRenderMode(webgl, preferStatic);
     const nextGl: GlState = mode === "3d" ? "ok" : preferStatic ? "static" : "failed";
 
+    const preview = isStudioPreviewSearch(window.location.search);
     setDiscoverySeed(parsedSeed);
     setSearchDraft(query);
     setAppliedQuery(query.trim());
@@ -243,10 +254,83 @@ export function HubShell() {
     reducedMotionRef.current = reduce;
     setGlState(nextGl);
     glStateRef.current = nextGl;
-    const startPhase: HubPhase = "intro";
+    const startPhase: HubPhase = preview ? "corridor" : "intro";
+    if (preview) {
+      headingRef.current = 0;
+      activeSlotRef.current = 0;
+      stationRef.current = 0;
+      setHeading(0);
+      setActiveSlot(0);
+      setStation(0);
+      setSettledStation(0);
+    }
     phaseRef.current = startPhase;
     setPhase(startPhase);
-    setBooted(true);
+    // Public discovery never waits on authentication; preview waits for its own draft.
+    if (!preview) setBooted(true);
+
+    // Account lookup runs before any guest state is applied. Only an
+    // unconfigured service or a verified absence of session may use the
+    // local guest draft; any failure fails closed to the white empty
+    // gallery (no guest draft, no other account's remote draft). Private
+    // ids/titles never enter the URL — only the existing mi-galeria flag.
+    let cancelled = false;
+    void (async () => {
+      const applyGuest = () => {
+        let storedDraft: StudioDraft | null = null;
+        let guestIdentity: string | undefined;
+        try {
+          storedDraft = readStudioDraft(window.localStorage).draft;
+          guestIdentity = readOrCreateLocalGalleryIdentity(window.localStorage) ?? undefined;
+        } catch {
+          storedDraft = null;
+        }
+        const nextPersonalTheme = storedDraft
+          ? buildStudioPersonalTheme(storedDraft, guestIdentity)
+          : EMPTY_PERSONAL_THEME;
+        setPersonalTheme(nextPersonalTheme);
+        setPersonalTitle(storedDraft?.title ?? null);
+        setPersonalSource("guest");
+      };
+      try {
+        const session = await fetchStudioSession();
+        if (cancelled) return;
+        if (!session.configured || !session.userId) {
+          applyGuest();
+        } else {
+          const remote = await fetchRemoteStudioDraft(session.userId);
+          if (cancelled) return;
+          if (remote.userId !== session.userId) throw new Error("Studio scope mismatch");
+          if (remote.draft) {
+            const remoteDraft = remoteDraftToStudioDraft(remote.draft);
+            setPersonalTheme(buildStudioPersonalTheme(remoteDraft, remote.draft.galleryIdentity));
+            setPersonalTitle(remoteDraft.title);
+          } else {
+            setPersonalTheme(buildStudioPersonalTheme({ workKeys: [] }, session.userId));
+            setPersonalTitle(null);
+          }
+          setPersonalSource("remote");
+        }
+      } catch {
+        if (cancelled) return;
+        setPersonalTheme(EMPTY_PERSONAL_THEME);
+        setPersonalTitle(null);
+        setPersonalSource("error");
+      }
+      if (!cancelled) setBooted(true);
+    })();
+    const invalidate = (event: StorageEvent) => {
+      if (event.key !== STUDIO_AUTH_CHANGE_KEY) return;
+      cancelled = true;
+      setPersonalTheme(EMPTY_PERSONAL_THEME);
+      setPersonalTitle(null);
+      window.location.reload();
+    };
+    window.addEventListener("storage", invalidate);
+    return () => {
+      cancelled = true;
+      window.removeEventListener("storage", invalidate);
+    };
   }, []);
 
   useEffect(() => {
@@ -591,7 +675,9 @@ export function HubShell() {
     const card = headingInfo(activeSlot).cardinal;
     if (works.length === 0) {
       setAnnouncement(
-        `Pasaje ${card}, ${door.theme.name}. Sin resultados para la búsqueda.`,
+        door.slot === 0
+          ? `Pasaje ${card}, ${door.theme.name}. Galería en blanco, sin obras.`
+          : `Pasaje ${card}, ${door.theme.name}. Sin resultados para la búsqueda.`,
       );
     } else if (station > 0 && works[station-1]) {
       setAnnouncement(`Obra ${station} de ${works.length}: ${works[station-1].title}, ${works[station-1].artist}.`);
@@ -832,13 +918,25 @@ export function HubShell() {
 
             {activeDoor.slot === 0 ? (
               <div className={styles.demoBox}>
-                <p className={styles.demoTag}>Demostración local</p>
-                <p className={styles.demoText}>
-                  Un primer vistazo al espacio que tomará los colores de tus obras. Por ahora, es una demostración sin cuentas ni guardado.
+                <p className={styles.demoTag}>
+                  {personalSource === "error"
+                    ? "Mi galería · Error"
+                    : personalTitle
+                      ? personalSource === "remote" ? "Mi galería · Tu cuenta" : "Borrador local"
+                      : "Galería en blanco"}
+                </p>
+                <p className={styles.demoText} role={personalSource === "error" ? "status" : undefined}>
+                  {personalSource === "error"
+                    ? "No se pudo cargar tu galería. No se muestra ningún borrador local ni de otra cuenta."
+                    : personalTitle
+                      ? personalSource === "remote"
+                        ? `«${personalTitle}» vive en tu cuenta. ${countLabel(activeWorks.length)} en el orden guardado.`
+                        : `«${personalTitle}» vive solo en este navegador. ${countLabel(activeWorks.length)} en el orden de tu borrador.`
+                      : "El pasillo espera sin obras, con la arquitectura neutra. Lo que compongas en el Estudio tomará forma aquí."}
                 </p>
                 <div className={styles.demoLinks}>
                   <Link href="/studio" className={styles.primaryLink}>
-                    Conocer el estudio <span aria-hidden="true">→</span>
+                    {personalTitle ? "Volver al estudio" : "Abrir el estudio"} <span aria-hidden="true">→</span>
                   </Link>
                 </div>
               </div>
@@ -896,12 +994,13 @@ export function HubShell() {
               </div>
             ) : null}
 
-            {activeDoor.slot === 3 && activeWorks.length === 0 ? (
+            {(activeDoor.slot === 3 || activeDoor.slot === 0) && activeWorks.length === 0 ? (
               <div className={styles.emptyState} role="status">
-                <p className={styles.emptyTitle}>Sin coincidencias</p>
+                <p className={styles.emptyTitle}>{activeDoor.slot === 0 ? "Galería en blanco" : "Sin coincidencias"}</p>
                 <p className={styles.emptyText}>
-                  {museumSearch.loading?"Buscando obras en los museos…":`Ninguna obra de esta página coincide con «${appliedQuery || "tu búsqueda"}».`}
-                  Prueba con un artista, una categoría, una palabra más breve o la página siguiente.
+                  {activeDoor.slot === 0
+                    ? "Ninguna obra habita todavía este pasaje. Su luz permanece neutra y serena."
+                    : `${museumSearch.loading?"Buscando obras en los museos…":`Ninguna obra de esta página coincide con «${appliedQuery || "tu búsqueda"}».`} Prueba con un artista, una categoría, una palabra más breve o la página siguiente.`}
                 </p>
               </div>
             ) : (

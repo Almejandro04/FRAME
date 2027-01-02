@@ -298,16 +298,24 @@ const MIST_PALETTE: HubPalette = {
   uiInk: "#152430",
 };
 
-/** Reusable theme constructor for the future studio; local verified corpus only for now. */
+/** Identidad estable de la galería personal local (sin cuenta todavía). */
+export const PERSONAL_GALLERY_IDENTITY = "frame-local";
+
+/** Reusable theme constructor for the studio and Mi galería; verified catalog only. */
 export function buildPersonalTheme(galleryIdentity: string, orderedIds: readonly number[]): HubTheme {
   const ids = [...new Set(orderedIds)].filter(id => Boolean(getCatalogWork(id)));
   const hash = personalIdentityHash(ids, galleryIdentity);
   const motifs: readonly HubMotif[] = ["arcos","nichos","ondas"];
   return { id: `personal-${hash}`, kind: "demo", name: "Mi galería",
-    kicker: "Galería personal · Demostración local",
-    description: "Un lienzo en blanco que aprende el color de cada obra. Un lugar que empieza a tomar la forma de tu mirada.",
+    kicker: ids.length ? "Galería personal · Borrador local" : "Galería personal · Galería en blanco",
+    description: ids.length
+      ? "Un lienzo en blanco que aprende el color de cada obra. Un lugar que empieza a tomar la forma de tu mirada."
+      : "Un pasillo en blanco, de arquitectura neutra, a la espera de tu primera obra.",
     motif: ids.length ? motifs[hash%motifs.length] : "arcos", palette: derivePersonalPalette(ids, galleryIdentity), workIds: ids };
 }
+/** Sin borrador guardado: arquitectura neutra y ninguna obra. */
+export const EMPTY_PERSONAL_THEME = buildPersonalTheme(PERSONAL_GALLERY_IDENTITY, []);
+/** @deprecated Conservado solo como referencia histórica; Mi galería usa el borrador local. */
 export const TERRACOTA_DEMO_THEME = buildPersonalTheme("frame-demo", [...WORKS.map(work=>work.id), ...Object.values(CURATED_THEMES).map(ids=>ids[0])]);
 
 export const DISCOVERY_THEMES: readonly HubTheme[] = [
@@ -635,11 +643,16 @@ export interface HubDoor {
   readonly theme: HubTheme;
 }
 
-export function buildHubDoors(discoverySeed: number, searchQuery = "", remoteWorks?: readonly Artwork[]): readonly HubDoor[] {
+export function buildHubDoors(
+  discoverySeed: number,
+  searchQuery = "",
+  remoteWorks?: readonly Artwork[],
+  personalTheme: HubTheme = EMPTY_PERSONAL_THEME,
+): readonly HubDoor[] {
   const pair = selectDiscoveryPair(discoverySeed);
   const search = searchWorks(searchQuery);
   return [
-    { slot: 0, theme: TERRACOTA_DEMO_THEME },
+    { slot: 0, theme: personalTheme },
     { slot: 1, theme: pair.east },
     { slot: 2, theme: pair.south },
     { slot: 3, theme: buildSearchTheme(searchQuery, remoteWorks??search.works) },

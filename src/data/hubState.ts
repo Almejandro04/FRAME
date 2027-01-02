@@ -62,7 +62,7 @@ export function doorName(door: HubDoor): string {
 }
 
 export function doorKicker(door: HubDoor): string {
-  if (door.slot === 0) return "Norte · Demostración";
+  if (door.slot === 0) return "Norte · Mi galería";
   if (door.slot === 1) return "Este · Descubrimiento";
   if (door.slot === 2) return "Sur · Descubrimiento";
   return "Oeste · Búsqueda local";
